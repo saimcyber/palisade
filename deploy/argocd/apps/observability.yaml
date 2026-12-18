@@ -16,7 +16,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 spec:
-  project: default
+  project: palisade # deploy/argocd/projects.yaml
   source:
     repoURL: https://github.com/saimcyber/palisade.git
     targetRevision: main
@@ -28,5 +28,12 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # Retry a failed sync without limit (see apps/palisade.yaml, ADR 0030).
+    retry:
+      limit: -1
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
     syncOptions:
       - CreateNamespace=true

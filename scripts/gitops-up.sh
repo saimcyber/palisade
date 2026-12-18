@@ -49,7 +49,14 @@ ok "both controllers up"
 
 step "4/6  Pre-pulling the vLLM image into the node"
 if [ "$PREPULL" = "1" ]; then
-  img="$(awk '/^vllm:/{v=1} v&&/repository:/{r=$2} v&&/tag:/{print "docker.io/" r ":" $2; exit}' \
+  # By digest when values.yaml pins one. containerd's CRI only resolves the
+  # pod's `repo:tag@sha256:...` reference against an image record *named*
+  # by that digest - pulling by tag left the pinned pod pulling again on
+  # its first start (checked with `crictl inspecti` during the close-out
+  # audit).
+  img="$(awk '/^vllm:/{v=1} v&&/^  model:/{exit} v&&/repository:/{r=$2} v&&/tag:/{t=$2}
+              v&&/digest:/{d=$2; gsub(/"/,"",d)}
+              END{if (d) print "docker.io/" r "@" d; else print "docker.io/" r ":" t}' \
     "$ROOT/deploy/charts/palisade/values.yaml")"
   if docker exec "$NODE" ctr -n k8s.io images ls -q | grep -qx "$img"; then
     ok "$img already present"
@@ -62,17 +69,41 @@ else
   note "skipped (PREPULL=0) - the kubelet will pull it on first schedule"
 fi
 
+# WSL2 only. GPU memory a pod allocates through /dev/dxg is charged to the
+# Windows-side vmmemWSL process, on top of the VM's own memory - and a
+# multi-GB pull leaves that memory full of page cache Windows can't use.
+# With the Windows commit limit reached, vLLM fails with
+# torch.OutOfMemoryError while it still reports over 1 GiB of VRAM free
+# (found in the close-out audit's baseline run; docs/RUNBOOK.md "PalisadeRestartLoop").
+# Dropping the cache lets the VM return those pages before vLLM starts. The
+# k3d node container is privileged and shares the WSL kernel, so no sudo is
+# needed. Harmless: the cache refills on demand.
+if grep -qi microsoft /proc/version 2>/dev/null; then
+  if docker exec "$NODE" sh -c 'sync && echo 1 > /proc/sys/vm/drop_caches && echo 1 > /proc/sys/vm/compact_memory' 2>/dev/null; then
+    ok "page cache released back to Windows (WSL2 - GPU memory is charged to the host)"
+  else
+    note "could not drop the page cache - if vLLM OOMs at start, see docs/RUNBOOK.md"
+  fi
+fi
+
 step "5/6  Root Application (app-of-apps)"
+# Project boundaries first: the root app and every child name a project,
+# and `default` is locked (ADR 0030).
+kubectl apply -f "$ROOT/deploy/argocd/projects.yaml"
 kubectl apply -f "$ROOT/deploy/argocd/root-app.yaml"
 
 step "6/6  Waiting for every Application to be Synced + Healthy"
 deadline=$(( $(date +%s) + WAIT_SECONDS ))
+# The root app plus one child per manifest in deploy/argocd/apps/. This
+# used to be a hard-coded 4, so the loop could declare success before the
+# observability apps had even been created (close-out audit).
+expected=$(( 1 + $(find "$ROOT/deploy/argocd/apps" -maxdepth 1 -name '*.yaml' | wc -l) ))
 while :; do
   apps="$(kubectl -n argocd get applications \
     -o jsonpath='{range .items[*]}{.metadata.name}={.status.sync.status}/{.status.health.status}{"\n"}{end}' 2>/dev/null || true)"
   total=$(printf '%s\n' "$apps" | grep -c = || true)
   good=$(printf '%s\n' "$apps" | grep -c '=Synced/Healthy$' || true)
-  if [ "$total" -ge 4 ] && [ "$good" = "$total" ]; then break; fi
+  if [ "$total" -ge "$expected" ] && [ "$good" = "$total" ]; then break; fi
   [ "$(date +%s)" -gt "$deadline" ] && { printf '%s\n' "$apps"; die "not converged - kubectl -n argocd get applications"; }
   sleep 15
 done

@@ -8,7 +8,7 @@ metadata:
     # Healthy - see the Application health check in argocd-values.yaml.
     argocd.argoproj.io/sync-wave: "1"
 spec:
-  project: default
+  project: palisade # deploy/argocd/projects.yaml
   source:
     repoURL: https://github.com/saimcyber/palisade.git
     targetRevision: main
@@ -20,5 +20,18 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # Argo CD never retries a failed automated sync of the same commit
+    # on its own. Without this block, the default of 5 quick retries ran
+    # out while vLLM was crash-looping on a transient host memory
+    # shortage, and the gateway (sync-wave 2) was never created until
+    # someone synced by hand (close-out audit, ADR 0030). Retry without
+    # limit, with the interval capped, so the app recovers by itself once
+    # the cause clears.
+    retry:
+      limit: -1
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
     syncOptions:
       - CreateNamespace=true

@@ -1,0 +1,73 @@
+# Argo CD project boundaries (ADR 0030).
+#
+# Applied by scripts/gitops-up.sh, deliberately not synced by Argo CD itself:
+# git is the route to production, so a commit must not be able to widen the
+# boundary that commit is judged against. Changing this file takes a person
+# with cluster access re-running `make gitops`.
+#
+# Before this, every Application was in the built-in `default` project, which
+# allows any repo, any namespace and any kind, so one commit under
+# deploy/argocd/apps/ could deploy anything anywhere, including into argocd
+# itself (close-out audit).
+---
+# The built-in project, emptied. Argo CD only creates `default` when it is
+# missing, so this survives restarts. An Application that names
+# `project: default` (by mistake or by a hostile commit) deploys nothing.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  description: Locked - nothing deploys through the default project.
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+---
+# The root app-of-apps only. It may create one kind of object, Application,
+# and only in the argocd namespace, so the child apps it creates are still
+# bound by the `palisade` project below.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: palisade-bootstrap
+  namespace: argocd
+spec:
+  description: The root app-of-apps - creates Applications, nothing else.
+  sourceRepos:
+    - https://github.com/saimcyber/palisade.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Application
+---
+# Every workload app: this repository only, the palisade and monitoring
+# namespaces only, and only the cluster-scoped kinds those apps really
+# create (listed from the rendered manifests).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: palisade
+  namespace: argocd
+spec:
+  description: Palisade workloads, policies and observability.
+  sourceRepos:
+    - https://github.com/saimcyber/palisade.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: palisade
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: kyverno.io
+      kind: ClusterPolicy
+    # kube-state-metrics' read-only role and its binding.
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding

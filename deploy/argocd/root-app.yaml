@@ -11,7 +11,7 @@ metadata:
   name: root
   namespace: argocd
 spec:
-  project: default
+  project: palisade-bootstrap # deploy/argocd/projects.yaml
   source:
     repoURL: https://github.com/saimcyber/palisade.git
     targetRevision: main
