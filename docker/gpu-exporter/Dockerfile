@@ -20,7 +20,7 @@
 #
 #  No pip dependencies: the whole exporter is subprocess + http.server.
 # =============================================================================
-FROM python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 # Debian security updates applied at build time, not left to whenever the
 # upstream base is next republished: a base digest can lag a published fix
