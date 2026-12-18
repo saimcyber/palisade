@@ -20,3 +20,18 @@ CVE-2026-9538
 CVE-2026-119373
 CVE-2026-119374
 CVE-2026-119379
+
+# Debian trixie, status "affected" with no fixed package shipped (rechecked
+# in the close-out audit, when these three started failing every build).
+# The build already applies every Debian update that exists.
+# dpkg: symlink traversal while unpacking 3.0 (quilt) *source* packages.
+# Nothing here ever unpacks a source package, and dpkg does not run at
+# all after the build.
+CVE-2026-91094
+# glibc: wcrtomb overflow for the CP1255 charset, used only by the yi_US
+# locale. This image has only C, C.utf8 and POSIX (checked with locale -a).
+CVE-2026-146838
+# sqlite: command injection through the sqlite3 *command-line shell's*
+# .recover command. The shell is not installed (only the library), and no
+# application code in this image imports sqlite3.
+CVE-2026-119586

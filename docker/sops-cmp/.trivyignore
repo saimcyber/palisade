@@ -61,3 +61,32 @@ CVE-2026-78661
 CVE-2026-78667
 CVE-2026-78669
 CVE-2026-97031
+
+# Debian trixie, status "affected" with no fixed package shipped (rechecked
+# in the close-out audit, when these three started failing every build).
+# The build already applies every Debian update that exists.
+# dpkg: symlink traversal while unpacking 3.0 (quilt) *source* packages.
+# Nothing here ever unpacks a source package, and dpkg does not run at
+# all after the build.
+CVE-2026-91094
+# glibc: wcrtomb overflow for the CP1255 charset, used only by the yi_US
+# locale. This image has only C, C.utf8 and POSIX (checked with locale -a).
+CVE-2026-146838
+# sqlite: command injection through the sqlite3 *command-line shell's*
+# .recover command. The shell is not installed (only the library), and no
+# application code in this image imports sqlite3.
+CVE-2026-119586
+
+# sops v3.13.3's Go toolchain and golang.org/x/net, newer batch (close-out
+# audit). Still no newer sops release. Same reasoning as above: in `sops -d`
+# on local age-encrypted files, sops makes no network request at all.
+#   CVE-2026-97044  IDNA hostname-label CPU exhaustion (resolving hostnames)
+#   CVE-2026-97047  ReverseProxy trailer deduplication (an HTTP proxy server)
+#   CVE-2026-97048  RFC 2231 header-parameter allocations (HTTP form/multipart parsing)
+#   CVE-2026-97049  Content-Disposition pinned in memory (HTTP multipart parsing)
+#   CVE-2026-97053  HTTPS-proxy connection-pool mix-up (an HTTP client using a proxy)
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
