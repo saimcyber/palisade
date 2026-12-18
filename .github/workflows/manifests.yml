@@ -1,0 +1,99 @@
+# Everything under deploy/ reaches the cluster with no human step: Argo CD
+# syncs main automatically. Until the close-out audit nothing validated it
+# first - a chart typo, a schema error or a policy that no longer matched
+# the chart would have been found by the live cluster. This is that gate
+# (docs/adr/0029):
+#
+#   1. helm lint --strict
+#   2. kubeconform --strict on the rendered chart, the policies, the Argo CD
+#      apps and the observability stack - CRD schemas included, pinned to a
+#      commit of datreeio/CRDs-catalog rather than its moving main branch
+#   3. kyverno test tests/policy - the admission policies refuse each known
+#      bad pod shape (the init-container bypass included) and admit a good one
+#   4. kyverno apply - the chart and the observability stack pass the very
+#      policies that will judge them at admission
+#
+# The signature policy is proven live, not here: keyless verification needs
+# Rekor and the registry (make demo section 6). SOPS-encrypted files are
+# skipped - their `sops:` metadata block is not a Kubernetes field.
+name: manifests
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "tests/policy/**"
+      - ".github/workflows/manifests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "tests/policy/**"
+      - ".github/workflows/manifests.yml"
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.2.4
+  HELM_SHA256: c306b46f719b0a4da32d0f78ee21bf90ce8d602f15b22ab753f0674d1670a7f3
+  KUBECONFORM_VERSION: v0.8.0
+  # Matches the Kyverno the cluster runs (infra/terraform/cluster), so the
+  # CLI evaluates patterns exactly as admission will.
+  KYVERNO_VERSION: v1.19.1
+  K8S_VERSION: 1.36.0
+  CRDS_CATALOG: https://raw.githubusercontent.com/datreeio/CRDs-catalog/3b743852b824013b4c6f16fbe7668882adb3e9af
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: install helm, kubeconform and kyverno (checksum-verified)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm-${HELM_VERSION}-linux-amd64.tar.gz" | sha256sum -c -
+          tar -xzf "helm-${HELM_VERSION}-linux-amd64.tar.gz" linux-amd64/helm
+
+          kc="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          curl -fsSLO "$kc/kubeconform-linux-amd64.tar.gz"
+          curl -fsSLO "$kc/CHECKSUMS"
+          grep " kubeconform-linux-amd64.tar.gz\$" CHECKSUMS | sha256sum -c -
+          tar -xzf kubeconform-linux-amd64.tar.gz kubeconform
+
+          kv="https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}"
+          curl -fsSLO "$kv/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+          curl -fsSLo kyverno-checksums.txt "$kv/checksums.txt"
+          grep " kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz\$" kyverno-checksums.txt | sha256sum -c -
+          tar -xzf "kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz" kyverno
+
+          sudo install -m 0755 linux-amd64/helm kubeconform kyverno /usr/local/bin/
+
+      - name: helm lint
+        run: helm lint --strict deploy/charts/palisade
+
+      - name: render the chart
+        run: helm template palisade deploy/charts/palisade > "$RUNNER_TEMP/chart.yaml"
+
+      - name: kubeconform (strict, CRDs included)
+        run: |
+          kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" \
+            -schema-location default \
+            -schema-location "${CRDS_CATALOG}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+            "$RUNNER_TEMP/chart.yaml" deploy/policies deploy/argocd deploy/observability
+
+      - name: kyverno test - the policies refuse every known-bad pod shape
+        run: kyverno test tests/policy --remove-color
+
+      - name: kyverno apply - the chart and observability stack pass their own policies
+        run: |
+          set -euo pipefail
+          resources=(--resource "$RUNNER_TEMP/chart.yaml")
+          for f in deploy/observability/*.yaml; do resources+=(--resource "$f"); done
+          kyverno apply \
+            deploy/policies/kyverno-disallow-latest-tag.yaml \
+            deploy/policies/kyverno-pod-security-baseline.yaml \
+            "${resources[@]}" --remove-color

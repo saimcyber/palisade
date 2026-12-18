@@ -1,0 +1,83 @@
+# `kyverno test tests/policy` - offline unit tests for the admission policies
+# (run in CI by .github/workflows/manifests.yml). The signature policy is
+# deliberately not here: verifying a keyless signature needs Rekor and the
+# registry, and is proven live instead (`make demo` section 6,
+# docs/evidence/m3/03-*, docs/evidence/m5/05-*).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: palisade-admission-policies
+policies:
+  - ../../deploy/policies/kyverno-disallow-latest-tag.yaml
+  - ../../deploy/policies/kyverno-pod-security-baseline.yaml
+resources:
+  - resources.yaml
+results:
+  # --- disallow-latest-tag (cluster-wide) ----------------------------------
+  - policy: disallow-latest-tag
+    rule: require-image-tag
+    kind: Pod
+    resources: [good, latest-tag, init-latest-tag]
+    result: pass
+  - policy: disallow-latest-tag
+    rule: require-image-tag
+    kind: Pod
+    resources: [init-untagged]
+    result: fail
+  - policy: disallow-latest-tag
+    rule: disallow-latest-tag
+    kind: Pod
+    resources: [good, init-untagged]
+    result: pass
+  - policy: disallow-latest-tag
+    rule: disallow-latest-tag
+    kind: Pod
+    resources: [latest-tag, init-latest-tag]
+    result: fail
+  - policy: disallow-latest-tag
+    rule: disallow-latest-tag-after-digest-pinning
+    kind: Pod
+    resources: [good]
+    result: pass
+
+  # --- palisade-pod-security-baseline (palisade namespace) -----------------
+  - policy: palisade-pod-security-baseline
+    rule: require-run-as-non-root
+    kind: Pod
+    resources: [good]
+    result: pass
+  - policy: palisade-pod-security-baseline
+    rule: require-run-as-non-root
+    kind: Pod
+    resources: [runs-as-root]
+    result: fail
+  - policy: palisade-pod-security-baseline
+    rule: require-drop-all-capabilities
+    kind: Pod
+    resources: [good]
+    result: pass
+  - policy: palisade-pod-security-baseline
+    rule: require-drop-all-capabilities
+    kind: Pod
+    resources: [init-keeps-capabilities]
+    result: fail
+  - policy: palisade-pod-security-baseline
+    rule: require-readonly-root-filesystem
+    kind: Pod
+    resources: [good]
+    result: pass
+  - policy: palisade-pod-security-baseline
+    rule: require-readonly-root-filesystem
+    kind: Pod
+    resources: [init-writable-root]
+    result: fail
+  - policy: palisade-pod-security-baseline
+    rule: require-resource-limits
+    kind: Pod
+    resources: [good]
+    result: pass
+  - policy: palisade-pod-security-baseline
+    rule: require-resource-limits
+    kind: Pod
+    resources: [init-no-limits]
+    result: fail

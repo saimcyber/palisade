@@ -22,8 +22,14 @@ spec:
       validate:
         failureAction: Enforce
         message: "An explicit image tag or digest is required."
+        # `=(initContainers)` is a conditional anchor: if the pod has init
+        # containers, every one must match too. Until the close-out audit
+        # these rules matched spec.containers only, so a non-compliant init
+        # container was admitted (tests/policy/ has the fixtures).
         pattern:
           spec:
+            =(initContainers):
+              - image: "*:*"
             containers:
               - image: "*:*"
     - name: disallow-latest-tag
@@ -34,8 +40,11 @@ spec:
       validate:
         failureAction: Enforce
         message: "Using the mutable ':latest' tag is not allowed."
+        # Init containers too (see the first rule's note).
         pattern:
           spec:
+            =(initContainers):
+              - image: "!*:latest"
             containers:
               - image: "!*:latest"
     # The rule above is not enough on its own, found by the M5 demo. For
@@ -57,7 +66,10 @@ spec:
       validate:
         failureAction: Enforce
         message: "Using the mutable ':latest' tag is not allowed (even once pinned to a digest)."
+        # Init containers too (see the first rule's note).
         pattern:
           spec:
+            =(initContainers):
+              - image: "!*:latest@*"
             containers:
               - image: "!*:latest@*"

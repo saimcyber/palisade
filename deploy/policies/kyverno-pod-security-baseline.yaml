@@ -12,8 +12,9 @@ metadata:
     policies.kyverno.io/title: Palisade pod security baseline
     policies.kyverno.io/description: >-
       Every pod in the palisade namespace runs as non-root, with every
-      Linux capability dropped, a read-only root filesystem, and explicit
-      resource limits on every container.
+      Linux capability dropped, a read-only root filesystem, and a memory
+      limit on every container and init container. The namespace also
+      enforces the Kubernetes 'restricted' Pod Security Standard (ADR 0029).
 spec:
   rules:
     - name: require-run-as-non-root
@@ -39,8 +40,17 @@ spec:
       validate:
         failureAction: Enforce
         message: "Every container must drop the ALL Linux capability."
+        # `=(initContainers)` is a conditional anchor: if the pod has init
+        # containers, every one must match too. Until the close-out audit
+        # these rules matched spec.containers only, so a non-compliant init
+        # container was admitted (tests/policy/ has the fixtures).
         pattern:
           spec:
+            =(initContainers):
+              - securityContext:
+                  capabilities:
+                    drop:
+                      - ALL
             containers:
               - securityContext:
                   capabilities:
@@ -56,12 +66,21 @@ spec:
       validate:
         failureAction: Enforce
         message: "Every container must set readOnlyRootFilesystem: true."
+        # Init containers too (see the first rule's note).
         pattern:
           spec:
+            =(initContainers):
+              - securityContext:
+                  readOnlyRootFilesystem: true
             containers:
               - securityContext:
                   readOnlyRootFilesystem: true
 
+    # Memory only, deliberately: a memory limit is what stops one pod
+    # OOM-ing the node, while a CPU limit throttles (CFS quota) a
+    # latency-sensitive process even when the node has idle cores - so
+    # redis and vLLM set CPU requests without limits. The message used to
+    # say "CPU and memory", which the pattern never checked.
     - name: require-resource-limits
       match:
         any:
@@ -70,9 +89,14 @@ spec:
               namespaces: ["palisade"]
       validate:
         failureAction: Enforce
-        message: "Every container must declare CPU and memory limits."
+        message: "Every container must declare a memory limit."
+        # Init containers too (see the first rule's note).
         pattern:
           spec:
+            =(initContainers):
+              - resources:
+                  limits:
+                    memory: "?*"
             containers:
               - resources:
                   limits:

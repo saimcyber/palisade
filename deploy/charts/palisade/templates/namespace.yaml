@@ -7,3 +7,15 @@ metadata:
   name: {{ .Values.namespace }}
   labels:
     {{- include "palisade.labels" . | nindent 4 }}
+    # The Kubernetes 'restricted' Pod Security Standard, enforced by the API
+    # server itself (ADR 0029). It covers what the Kyverno baseline policy
+    # never checked: privileged containers, host namespaces and ports,
+    # hostPath volumes, allowPrivilegeEscalation, seccomp, and ephemeral
+    # (debug) containers. Every pod this chart creates already met it, as
+    # confirmed by a server-side dry-run against the live namespace before
+    # this label was added. Pinned to a version so a cluster upgrade can't
+    # tighten it silently.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.36

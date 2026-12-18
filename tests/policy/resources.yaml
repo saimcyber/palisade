@@ -1,0 +1,213 @@
+# Fixture pods for `kyverno test tests/policy` - each is a minimal variation
+# on a pod that satisfies every Palisade policy (`good`), broken in exactly
+# one way. The init-container cases are the close-out audit's finding: the
+# rules used to pattern-match `spec.containers` only, so a non-compliant
+# init container walked straight through admission.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: init
+      image: ghcr.io/example/init:1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: latest-tag
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: ghcr.io/example/app:latest
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-latest-tag
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: busybox:latest
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-untagged
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: busybox
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-keeps-capabilities
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: ghcr.io/example/init:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+      resources:
+        limits:
+          memory: 64Mi
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-writable-root
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: ghcr.io/example/init:1.0
+      securityContext:
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-no-limits
+  namespace: palisade
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: ghcr.io/example/init:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: runs-as-root
+  namespace: palisade
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/example/app:1.0
+      securityContext:
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          memory: 64Mi
