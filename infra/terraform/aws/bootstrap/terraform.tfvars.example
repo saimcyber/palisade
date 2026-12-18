@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored) and fill in your own values.
+github_oidc_subject_prefix = "<owner>@<owner_id>/<repo>@<repo_id>"
+state_bucket_name          = "palisade-tfstate-<ACCOUNT_ID>"
+app_bucket_name            = "palisade-model-artifacts-<ACCOUNT_ID>"

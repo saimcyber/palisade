@@ -147,7 +147,7 @@ if needs cloudflared "$CLOUDFLARED_VERSION" cloudflared --version; then
   sudo install -m 0755 "$TMP/cloudflared" "$BIN/cloudflared"; report cloudflared "$CLOUDFLARED_VERSION"
 else skip "cloudflared ${CLOUDFLARED_VERSION}"; fi
 
-# --- AWS CLI v2 (needed from M2 onwards) -------------------------------------
+# --- AWS CLI v2 (only for the opt-in AWS module - ADR 0028) ------------------
 # NOTE: `command -v aws` is not sufficient here. With WSL interop enabled the
 # Windows aws.exe shim appears on PATH but cannot execute under Linux, so we
 # test for a native binary at an explicit path instead.

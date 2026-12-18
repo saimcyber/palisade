@@ -4,12 +4,6 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
-variable "github_repo" {
-  description = "GitHub \"owner/repo\" this identity trusts - nothing else can assume these roles"
-  type        = string
-  default     = "saimcyber/palisade"
-}
-
 variable "github_oidc_subject_prefix" {
   description = <<-EOT
     GitHub's immutable OIDC subject-claim prefix: "owner@owner_id/repo@repo_id".
@@ -24,17 +18,20 @@ variable "github_oidc_subject_prefix" {
     exactly this discrepancy, which is how it was caught. See docs/adr/0009.
   EOT
   type        = string
-  default     = "saimcyber@175656207/palisade@1359541168"
+  # No default (ADR 0028): read yours with
+  #   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+  # and use its sub_claim_prefix without the leading "repo:". For a repo on
+  # the older mutable format that is just "<owner>/<repo>".
 }
 
 variable "state_bucket_name" {
   description = "S3 bucket that holds every Terraform root's remote state"
   type        = string
-  default     = "palisade-tfstate-316899784254"
+  # No default - S3 bucket names are global, so this is account-specific.
 }
 
 variable "app_bucket_name" {
   description = "S3 bucket for model artifacts, managed by the CI-applied aws/app root. Named here too because ci_apply's policy has to reference its ARN before that root has ever run."
   type        = string
-  default     = "palisade-model-artifacts-316899784254"
+  # No default - account-specific (ADR 0028).
 }

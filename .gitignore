@@ -18,6 +18,8 @@ deploy/secrets/*.plaintext.yaml
 crash.log
 crash.*.log
 .terraform.lock.hcl.bak
+backend.hcl
+!backend.hcl.example
 
 # --- python -------------------------------------------------------------------
 __pycache__/

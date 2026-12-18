@@ -23,7 +23,7 @@ set -euo pipefail
 PROFILE="${AWS_PROFILE:-palisade}"
 BUDGET_NAME="${BUDGET_NAME:-palisade-monthly-guard}"
 LIMIT_USD="${LIMIT_USD:-5}"
-NOTIFY_EMAIL="${NOTIFY_EMAIL:-saimzaib69@gmail.com}"
+NOTIFY_EMAIL="${NOTIFY_EMAIL:?set NOTIFY_EMAIL to the address that should receive budget alerts}"
 
 GREEN='\033[32m'; YEL='\033[33m'; RED='\033[31m'; CYA='\033[36m'; RST='\033[0m'
 ok()   { printf '  %bok%b   %s\n' "$GREEN" "$RST" "$*"; }

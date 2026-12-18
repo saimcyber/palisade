@@ -1,0 +1,2 @@
+# Copy to backend.hcl (gitignored) and fill in your own account ID.
+bucket = "palisade-tfstate-<ACCOUNT_ID>"

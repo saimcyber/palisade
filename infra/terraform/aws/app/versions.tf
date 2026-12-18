@@ -11,12 +11,6 @@
 terraform {
   required_version = "~> 1.16"
 
-  backend "s3" {
-    bucket       = "palisade-tfstate-316899784254"
-    key          = "app/terraform.tfstate"
-    region       = "us-east-1"
-    use_lockfile = true
-  }
 
   required_providers {
     aws = {

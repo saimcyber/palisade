@@ -125,7 +125,13 @@ check jq        jq --version
 check argocd    argocd version --client --short
 check kustomize kustomize version
 check cloudflared cloudflared --version
-check aws       aws --version
+# aws-cli is only needed for the opt-in AWS module (ADR 0028) - nothing in
+# the platform itself uses it, so a missing CLI is a warning, not a failure.
+if command -v aws >/dev/null 2>&1 && aws --version >/dev/null 2>&1; then
+  check aws       aws --version
+else
+  warn "aws" "not installed - only the opt-in AWS module needs it (ADR 0028)"
+fi
 check git       git --version
 check make      make --version
 check python3   python3 --version
