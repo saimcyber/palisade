@@ -124,3 +124,19 @@ data:
               severity: warn
             annotations:
               summary: "The gateway is shedding load - vLLM's in-flight cap is saturated"
+
+          - alert: PalisadeGatewayDown
+            # Every other availability signal here is computed from the
+            # gateway's own counters - so when the gateway itself is gone
+            # (crash-looping, unschedulable, its image refused at
+            # admission) those series simply stop, the burn-rate ratio has
+            # no data, and nothing fires during the worst outage there is.
+            # Found by the close-out audit. `up` is written by Prometheus
+            # about the target whether or not the target answers; absent()
+            # covers the scrape job itself disappearing.
+            expr: up{job="palisade-gateway"} == 0 or absent(up{job="palisade-gateway"})
+            for: 2m
+            labels:
+              severity: page
+            annotations:
+              summary: "Prometheus cannot scrape the gateway - it is down or unreachable"

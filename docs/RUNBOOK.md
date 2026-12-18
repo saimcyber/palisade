@@ -177,6 +177,36 @@ bad weights) or the gateway (unhandled exception, bad config).
 genuine VRAM exhaustion is covered by `docs/POSTMORTEM-001.md`'s
 chaos-day finding.
 
+**On WSL2: `torch.OutOfMemoryError` with VRAM reported free.** If vLLM
+fails at startup on a small allocation (20-150 MiB) while the error
+message says over 1 GiB of the card is free, the card is not what ran
+out. Windows did. GPU memory a pod allocates through `/dev/dxg` is
+charged to the Windows-side `vmmemWSL` process, on top of the VM's own
+memory, and Windows refuses it once its commit limit is reached. The
+close-out audit hit this right after the 29 GB vLLM pull: the VM was
+holding several GB of page cache, Windows had about 0.5 GB free, and
+vLLM failed 8 starts in a row with an unchanged config that had passed
+before.
+
+1. Check from Windows (PowerShell):
+   `$o=Get-CimInstance Win32_OperatingSystem; $o.FreeVirtualMemory/1MB`
+   is commit headroom in GB. Under ~2 GB means this is the cause.
+   `(Get-Process vmmemWSL).PrivateMemorySize64/1GB` shows how much the
+   VM holds.
+2. Give the page cache back (it refills on demand):
+   `docker exec k3d-palisade-server-0 sh -c 'sync; echo 1 > /proc/sys/vm/drop_caches; echo 1 > /proc/sys/vm/compact_memory'`.
+   `make gitops` now does this itself after the image pre-pull.
+3. `kubectl delete pod -n palisade -l app.kubernetes.io/name=vllm` to
+   skip the CrashLoopBackOff wait, then watch it reach `1/1`.
+4. If the gateway still doesn't appear, check that the `palisade` app
+   isn't stuck on a failed sync. Its retry policy (ADR 0030) re-attempts
+   on its own, at most 5 minutes apart.
+
+Lowering `--kv-cache-memory-bytes` or `--max-model-len` will not fix this
+case, and would change the configuration `docs/SLO.md` was measured
+under. Keep image builds and large pulls away from a vLLM start on this
+machine.
+
 ---
 
 ## PalisadeLoadShedding
@@ -201,3 +231,36 @@ live under real saturation (`docs/evidence/m5/01-*`).
 system under real saturation - that's the intended behaviour. If it's
 firing too eagerly, raise `max_in_flight_upstream_requests` and
 re-measure with `tests/load/saturation.js`, not by guessing.
+
+---
+
+## PalisadeGatewayDown
+
+**Fires when:** Prometheus cannot scrape the gateway (`up == 0`) or the
+target is missing altogether (`absent(...)`), sustained `for: 2m`.
+
+**What it means:** Every other gateway alert is computed from metrics the
+gateway itself exports, so a gateway that is down, never scheduled, or
+unreachable silences all of them at once. This is the one alert that
+fires on that silence. It was added in the close-out audit, after it
+showed the burn-rate rule could not see a gateway that wasn't there.
+
+**First checks:**
+1. `kubectl get deploy,pods -n palisade -l app.kubernetes.io/name=palisade-gateway`.
+   No pods at all usually means a sync problem, not a crash:
+   `kubectl -n argocd get application palisade` and its
+   `status.operationState.message`. The gateway is sync-wave 2, so it is
+   only created once vLLM (wave 1) is healthy.
+2. Pods present but not `1/1`: `kubectl describe pod` for admission
+   refusals (Kyverno or Pod Security) and `kubectl logs --previous` for
+   crashes.
+3. Pods healthy but still alerting: the scrape path. Check Prometheus'
+   Targets page (`make dashboards` forwards it). Prometheus scrapes the
+   gateway Service on port 8080, which `networkpolicy-gateway.yaml`
+   admits from any source. A change to that rule, or to the Service, is
+   the first suspect.
+
+**Likely fix:** Stuck behind vLLM, fix vLLM first (`PalisadeRestartLoop`
+above). Refused at admission, the refusal message names the policy, and
+the manifest is fixed in git rather than by hand. A network policy or
+Service change that broke the scrape is reverted the same way.

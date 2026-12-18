@@ -35,7 +35,7 @@ flowchart LR
     git["git push to main"] --> ci["CI: test · scan · SBOM · sign"] --> ghcr["GHCR"]
     git --> argo["Argo CD"] --> kyverno{"Kyverno<br/>signature · :latest · pod security"}
     ghcr -.-> kyverno -->|admits| gw
-    prom["Prometheus + Grafana<br/>7 alert rules"] -.->|scrape| gw
+    prom["Prometheus + Grafana<br/>8 alert rules"] -.->|scrape| gw
 ```
 
 Full diagrams, sync-wave ordering and trust boundaries: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -69,10 +69,28 @@ a real signature isn't enough; it has to be *this repo's* signature.
 | --- | --- |
 | M0 Foundations | Complete — verified from a clean rebuild |
 | M1 Inference service | Complete — gateway streams real tokens from the GPU, in-cluster |
-| M2 Supply chain & CI/CD | Complete — signed, SBOM-attested image on ghcr.io; OIDC-only AWS access |
+| M2 Supply chain & CI/CD | Complete — signed, SBOM-attested image on ghcr.io; OIDC-only AWS access (now an opt-in module, off by default: [ADR 0028](docs/adr/0028-aws-opt-in-module.md)) |
 | M3 Kubernetes, GitOps & policy | Complete — push deploys itself; unsigned image refused; verified from a clean rebuild |
 | M4 Platform & observability | Complete — per-tenant budgets/rate limits enforced live; Prometheus+Grafana+alerts running, verified from a clean rebuild |
 | M5 Resilience & proof | Complete — k6 saturation test in CI, load shedding, chaos day (real bugs found, fixed and verified live), a repeatable `make demo`, the public tunnel ([evidence](docs/evidence/m5/10-public-tunnel.txt)), all five engineering docs and a postmortem; verified from a clean rebuild ([run](docs/evidence/m5/08-clean-rebuild.txt)) and a fresh GitHub clone ([run](docs/evidence/m5/09-fresh-clone.txt)) |
+
+**Close-out audit.** Before calling the project finished, every layer was
+re-checked against what these docs claim, with the suspicious cases
+replayed live before anything was changed. It found and fixed a token
+budget bypass (a negative `max_tokens` on a streaming request credited the
+tenant: one request moved the counter to `-999995`), an init-container
+bypass of every Kyverno rule, CI signing a build it hadn't scanned, Argo
+CD apps that could deploy anywhere, and a Grafana plugin auto-update that
+had silently blanked every dashboard. Each is in an ADR
+([0028](docs/adr/0028-aws-opt-in-module.md)–[0032](docs/adr/0032-request-validation-and-stream-settlement.md))
+and the M5 document's close-out addendum, with before and after evidence
+in [`docs/evidence/m5/`](docs/evidence/m5/).
+
+**API notes.** The gateway speaks the OpenAI chat-completions API with a
+few deliberate restrictions: `max_tokens` must be a positive integer (and
+is capped server-side), `n` is always 1 and `best_of` is ignored, so one
+request is always one budgeted completion. Malformed requests get an
+audited `400 invalid_request` ([ADR 0032](docs/adr/0032-request-validation-and-stream-settlement.md)).
 
 ## See it run
 
@@ -179,17 +197,17 @@ choice on constrained hardware, not a shortcut.
 ## Repository layout
 
 ```
-services/              the gateway and the model runtime
-infra/terraform/       AWS (S3, IAM, OIDC) and cluster add-ons
+services/gateway/      the gateway (FastAPI) and its unit tests
+infra/terraform/       cluster add-ons (Argo CD, Kyverno), and the opt-in AWS module (S3, IAM, OIDC)
 deploy/                Helm chart, Argo CD apps, Kyverno policies, SOPS secrets
 deploy/observability/  Grafana dashboards and Prometheus alert rules
-docker/                the GPU-capable k3s node image, the project-built gpu-exporter
+docker/                the GPU-capable k3s node image and the project-built helper images
 scripts/               lifecycle and verification scripts
 k8s/                   standalone M0/M1 acceptance-test manifests (GPU, CUDA, bare vLLM)
 docs/                  architecture, ADRs, threat model, SLO, runbook, cost, postmortems
 docs/evidence/         raw transcripts proving each milestone's claims, M3 through M5
 documentation/         a Word document per milestone — what was built and why
-tests/                 unit, integration and k6 load tests
+tests/                 k6 load tests, Prometheus alert-rule tests, admission-policy tests
 ```
 
 ## Documentation
@@ -203,6 +221,7 @@ tests/                 unit, integration and k6 load tests
 - [`docs/evidence/`](docs/evidence/) — raw command transcripts proving every claim above actually happened
 - [`docs/adr/`](docs/adr/) — architecture decision records, including the dead ends and what was rejected
 - [`docs/devlog.md`](docs/devlog.md) — running notes, newest first
+- [`docs/FUTURE.md`](docs/FUTURE.md) — what's deliberately left out, and why
 - [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) — how I work on this and what I've settled on
 - [`documentation/`](documentation/) — the polished, dual-register (plain-language + technical) per-milestone write-ups
 

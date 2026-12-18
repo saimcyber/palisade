@@ -6,6 +6,82 @@ Palisade. Newest entries at the top. The polished per-milestone write-ups live i
 
 ---
 
+## Close-out audit: checking every claim again before calling it finished
+
+Before declaring the project complete I re-read every layer against what
+the docs say it does, rebuilt the cluster from scratch, and replayed the
+suspicious cases live before changing anything. It was worth it. Short
+version (the full record is the close-out addendum in
+`documentation/M5-Resilience-Proof.docx`):
+
+- **The budget could be bypassed.** A streaming request with
+  `max_tokens: -1000000` reserved a *negative* amount, vLLM refused it,
+  and the streaming path kept the reservation, so one request moved a
+  tenant's spend counter to `-999995`. `n: 3` got three completions for
+  the price of one. Malformed bodies were unaudited 500s. PII in OpenAI
+  multi-part content wasn't redacted. The cache key ignored `stop`,
+  `seed`, `tools` and friends. All fixed test-first: 35 new tests failed
+  on the old code (ADR 0032).
+- **Admission had a side door.** Every Kyverno rule matched
+  `spec.containers` only, so an init container on `busybox:latest` with
+  full capabilities sailed through. Now init containers are covered, PSA
+  `restricted` is enforced on both namespaces, and a new `manifests`
+  workflow lints, schema-checks and policy-tests `deploy/` before Argo
+  CD ever sees it (ADR 0029).
+- **The signature didn't quite cover the scan.** CI scanned one build and
+  signed a second. Now the pushed digest is re-scanned before signing,
+  every downloaded binary is checksum-verified, and third-party images
+  are pinned by digest (ADR 0031). Pinning vLLM's digest exposed that the
+  `ctr` pre-pull by tag isn't visible to the CRI under the digest
+  reference, so the pre-pull now uses the digest too.
+- **Any commit could deploy anywhere.** Everything ran in Argo CD's
+  `default` project. Now there are three projects, with `default`
+  emptied (ADR 0030).
+- **Grafana had been quietly broken.** Its background installer tried to
+  auto-update the bundled Prometheus plugin at every start, failed on the
+  read-only filesystem, and left the plugin unregistered: every
+  dashboard blank. I only found it by trying to take the README
+  screenshots. It was also downloading code at runtime that nothing had
+  scanned. Now disabled.
+- **The baseline itself broke twice.** vLLM OOM'd at startup with VRAM
+  free, because Windows had run out of *commit*: GPU memory from WSL2 is
+  charged to `vmmemWSL`, and the VM was full of page cache from the 29 GB
+  pull. Then Argo CD used up its retries during the crash loop and never
+  created the gateway. `make gitops` now releases the page cache, and the
+  apps retry with capped backoff. Both are in the RUNBOOK.
+- AWS became an opt-in module (ADR 0028), since the account is gone.
+  `main` is protected against force-pushes, and Dependabot is on.
+
+## M5 done: break it on purpose, then prove it
+
+Chaos day: six written hypotheses, each run against the live cluster. Two
+real bugs came out of it, a streaming error recorded as success and a
+Redis outage answered with an unaudited 500, both written up in
+`docs/POSTMORTEM-001.md`, fixed, and re-verified live. VRAM exhaustion
+degraded *softly* instead of crashing, and working out why (the Windows
+driver backs overflow with host RAM) took a second, more careful pass at
+the numbers.
+
+Also: load shedding with a bounded in-flight ceiling that refunds every
+shed reservation (ADR 0024), a k6 saturation test (ADR 0025), gateway
+readiness that no longer hides a vLLM outage from Prometheus (ADR 0027),
+an opt-in public demo over a Cloudflare Quick Tunnel (ADR 0026), and the
+five engineering docs. `make demo` runs every control against the real
+cluster, and its first run found three more bugs, including a Kyverno
+`:latest` bypass through digest pinning.
+
+## M4 done: tenants, budgets and seeing what happens
+
+Per-tenant API keys (stored only as SHA-256 hashes), token budgets and a
+sliding-window rate limit, both as atomic Lua scripts in Redis so that two
+concurrent requests can't both spend the last tokens. A tenant-scoped
+response cache, and a prompt guard with PII redaction (ADR 0021, 0022).
+Prometheus, Grafana and kube-state-metrics, plus a small project-built
+GPU exporter because the NVIDIA one needs NVML, which WSL2 doesn't have
+(ADR 0023). The acceptance test was literal: two tenants under k6,
+tenant-b exhausting a deliberately tiny budget while tenant-a stayed at
+100% success.
+
 ## M3 done: the cluster enforces the rules itself
 
 Argo CD now deploys everything from git (app-of-apps: policies, then secrets,

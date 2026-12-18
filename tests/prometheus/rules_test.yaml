@@ -194,3 +194,53 @@ tests:
               severity: page
             exp_annotations:
               summary: "Chat completion error rate over 5% for 5 minutes"
+
+  # --- PalisadeGatewayDown --------------------------------------------------
+  # Scraped fine, then the target stops answering: fires only once it has
+  # been down for the full 2m `for`, not on the first failed scrape.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="palisade-gateway",instance="palisade-gateway.palisade.svc:8080"}'
+        values: "1 1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PalisadeGatewayDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PalisadeGatewayDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: PalisadeGatewayDown
+        exp_alerts:
+          - exp_labels:
+              job: palisade-gateway
+              instance: palisade-gateway.palisade.svc:8080
+              severity: page
+            exp_annotations:
+              summary: "Prometheus cannot scrape the gateway - it is down or unreachable"
+
+  # The scrape job vanishing entirely (config typo, ConfigMap rollback)
+  # must page too - `up == 0` alone has nothing to compare against.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="vllm",instance="vllm.palisade.svc:8000"}'
+        values: "1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: PalisadeGatewayDown
+        exp_alerts:
+          - exp_labels:
+              job: palisade-gateway
+              severity: page
+            exp_annotations:
+              summary: "Prometheus cannot scrape the gateway - it is down or unreachable"
+
+  # Healthy gateway: silent.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="palisade-gateway",instance="palisade-gateway.palisade.svc:8080"}'
+        values: "1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: PalisadeGatewayDown
+        exp_alerts: []

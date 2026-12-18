@@ -146,14 +146,15 @@ problem, since the package was already correctly linked and public.
 ## Layout
 
 ```
-services/        gateway (FastAPI) and model runtime (vLLM)
-infra/terraform/ AWS (S3, IAM, OIDC) and cluster add-ons
+services/        the gateway (FastAPI); vLLM is the upstream image, configured in the chart
+infra/terraform/ cluster add-ons, and the opt-in AWS module (S3, IAM, OIDC)
 deploy/                Helm chart, Argo CD apps, Kyverno policies, SOPS secrets
 deploy/observability/  Grafana dashboards, Prometheus alert rules
-docker/          GPU-capable k3s node image
+docker/          GPU-capable k3s node image and the project-built helper images
 scripts/         lifecycle and verification
 k8s/             standalone manifests
 docs/adr/        architecture decision records
 documentation/   per-milestone build documentation
-tests/           unit, integration, k6 load
+tests/           k6 load, Prometheus rule and admission-policy tests
+                 (gateway unit tests: services/gateway/tests/)
 ```
