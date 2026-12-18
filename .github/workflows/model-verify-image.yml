@@ -82,9 +82,27 @@ jobs:
           push: true
           tags: ${{ env.IMAGE }}:latest
 
+      # The gate above scanned a locally loaded build; the push is a
+      # second build (cached, but a second build all the same, and the
+      # pushed digest also covers attestation manifests the local image
+      # never had). Admission trusts the signature, so the signature must
+      # cover exactly what was scanned: re-scan the pushed digest itself,
+      # and only sign below if it passes. Close-out audit, ADR 0031.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: false
+          trivyignores: docker/model-verify/.trivyignore
+
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          curl -fsSL "https://github.com/anchore/syft/releases/download/v1.51.1/syft_1.51.1_linux_amd64.tar.gz" | tar -xz -C /tmp
+          curl -fsSLo /tmp/syft.tar.gz "https://github.com/anchore/syft/releases/download/v1.51.1/syft_1.51.1_linux_amd64.tar.gz"
+          echo "8fcb33017a0dc1058298c923c436d19dfa68ae93968e0b423248542e3afb9fc3  /tmp/syft.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/syft.tar.gz -C /tmp syft
           sudo install -m 0755 /tmp/syft /usr/local/bin/syft
           syft "${IMAGE}@${{ steps.push.outputs.digest }}" -o spdx-json > sbom.spdx.json
 

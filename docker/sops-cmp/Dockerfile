@@ -17,6 +17,11 @@
 # =============================================================================
 FROM python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
 
+# sops decrypts every Secret Argo CD applies, so its binary is pinned by
+# checksum as well as version (close-out audit). From
+# sops-v3.13.3.checksums.txt.
+ARG SOPS_SHA256=e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
+
 # Debian security updates applied at build time, not left to whenever the
 # upstream base is next republished: a base digest can lag a published fix
 # by days (seen: zlib CVE-2026-76844/85091 fixed in deb13u1, base still on
@@ -25,5 +30,6 @@ FROM python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 -o /usr/local/bin/sops \
+    && echo "${SOPS_SHA256}  /usr/local/bin/sops" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/sops \
     && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*

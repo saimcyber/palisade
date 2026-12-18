@@ -41,6 +41,11 @@ spec:
         app.kubernetes.io/name: redis
         {{- include "palisade.labels" . | nindent 8 }}
     spec:
+      # No Kubernetes API token in this pod - nothing in it ever calls the
+      # API, so a mounted token would only be something to steal after a
+      # compromise (close-out audit). kube-state-metrics is the one pod
+      # here that needs one.
+      automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -53,7 +58,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: redis
-          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}{{ with .Values.redis.image.digest }}@{{ . }}{{ end }}"
           imagePullPolicy: IfNotPresent
           ports:
             - name: redis

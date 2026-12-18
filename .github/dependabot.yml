@@ -1,0 +1,47 @@
+# Dependabot (close-out audit). Every dependency here is pinned exactly - by
+# version, by digest or by commit SHA - and a pin that is never moved goes
+# stale. Dependabot opens the pull request that moves it, and CI's own gates
+# (tests, Trivy, manifest validation) still decide whether it merges.
+#
+# Weekly and grouped, so updates land as a few reviewable PRs rather than a
+# stream. Security updates are separate: GitHub raises those as soon as an
+# advisory is published, whatever this schedule says.
+version: 2
+updates:
+  # Pinned action SHAs - Dependabot bumps the SHA and its version comment
+  # together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: pip
+    directories:
+      - /services/gateway
+      - /docker/model-verify
+    schedule: { interval: weekly }
+    groups:
+      python: { patterns: ["*"] }
+
+  # Base images are pinned as tag@sha256; Dependabot moves both.
+  - package-ecosystem: docker
+    directories:
+      - /services/gateway
+      - /docker/cuda-check
+      - /docker/gpu-exporter
+      - /docker/k3s-nvidia
+      - /docker/model-verify
+      - /docker/sops-cmp
+    schedule: { interval: weekly }
+    groups:
+      base-images: { patterns: ["*"] }
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra/terraform/cluster
+      - /infra/terraform/aws/app
+      - /infra/terraform/aws/bootstrap
+    schedule: { interval: weekly }
+    groups:
+      providers: { patterns: ["*"] }

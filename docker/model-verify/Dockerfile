@@ -25,6 +25,11 @@ RUN python -m venv /venv \
 
 FROM python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54 AS runtime
 
+# cosign is this image's own trust anchor - it is what checks the model
+# manifest's signature - so the binary itself is pinned by checksum, not
+# just by version: a replaced release asset fails the build instead of
+# shipping (close-out audit). From cosign_checksums.txt for v3.1.4.
+ARG COSIGN_SHA256=424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa
 RUN groupadd --system verify && useradd --system --gid verify --no-create-home verify
 
 # cosign, pinned - verifies the manifest's signature before anything in it
@@ -37,6 +42,7 @@ RUN groupadd --system verify && useradd --system --gid verify --no-create-home v
 RUN apt-get update && apt-get -y upgrade \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && curl -fsSL https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64 -o /usr/local/bin/cosign \
+    && echo "${COSIGN_SHA256}  /usr/local/bin/cosign" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/cosign \
     && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 
