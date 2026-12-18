@@ -97,5 +97,5 @@ vllm:
       # since it rebuilds on a manifest change too, not just its own code.
       # Bumped automatically by that workflow's bump-digest job.
       repository: ghcr.io/saimcyber/palisade-model-verify
-      digest: "sha256:17804ec00b69c9ada853a21c28bcec40823a41a8efd1a1df2e8b20cc2dc5630b" # MODEL_VERIFY_DIGEST
+      digest: "sha256:0448d2fcdeb54e61ef70921e94c85e6c5d999cba97861b8257a603e069212237" # MODEL_VERIFY_DIGEST
     manifest: qwen3-0.6b
