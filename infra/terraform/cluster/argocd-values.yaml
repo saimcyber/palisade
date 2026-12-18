@@ -63,7 +63,7 @@ repoServer:
       # bump-digest job. No credible official sops container image exists
       # to depend on instead (checked; see docker/sops-cmp/Dockerfile's own
       # header for what was ruled out and why).
-      image: ghcr.io/saimcyber/palisade-sops-cmp@sha256:9e796ae7fd60d9cf4e6e9773ec48b6df844737ba33f2a15fce331e9c93fb2ff1 # SOPS_CMP_DIGEST
+      image: ghcr.io/saimcyber/palisade-sops-cmp@sha256:50506c944b1306108cf0579200e0d901e3f77aed0828d5650bdd9d656f378736 # SOPS_CMP_DIGEST
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
