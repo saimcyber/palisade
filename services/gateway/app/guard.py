@@ -40,12 +40,38 @@ class PromptRejected(Exception):
         self.reason = reason
 
 
+def _text_parts(content: Any) -> list[str]:
+    """The human-readable text of one message's content, in either of the
+    two forms the OpenAI API accepts: a plain string, or a list of parts
+    where `{"type": "text", "text": ...}` carries the text."""
+    if isinstance(content, str):
+        return [content]
+    if isinstance(content, list):
+        return [
+            part["text"]
+            for part in content
+            if isinstance(part, dict)
+            and part.get("type") == "text"
+            and isinstance(part.get("text"), str)
+        ]
+    return []
+
+
 def _message_text(body: dict[str, Any]) -> str:
     return " ".join(
-        str(m.get("content", ""))
+        text
         for m in body.get("messages", [])
         if isinstance(m, dict)
+        for text in _text_parts(m.get("content"))
     )
+
+
+def _redact(text: str) -> tuple[str, bool]:
+    redacted = False
+    for kind, pattern in _PII_PATTERNS:
+        text, n = pattern.subn(f"[REDACTED_{kind.upper()}]", text)
+        redacted = redacted or bool(n)
+    return text, redacted
 
 
 def apply_guard(body: dict[str, Any]) -> dict[str, Any]:
@@ -66,16 +92,29 @@ def apply_guard(body: dict[str, Any]) -> dict[str, Any]:
     messages = []
     redacted_any = False
     for message in body.get("messages", []):
-        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str):
+            content, redacted = _redact(content)
+            redacted_any = redacted_any or redacted
+            messages.append({**message, "content": content})
+        elif isinstance(content, list):
+            # Multi-part content: redact each text part, copy-on-write, and
+            # leave every non-text part (images, audio) exactly as sent.
+            parts = []
+            for part in content:
+                if (
+                    isinstance(part, dict)
+                    and part.get("type") == "text"
+                    and isinstance(part.get("text"), str)
+                ):
+                    text, redacted = _redact(part["text"])
+                    redacted_any = redacted_any or redacted
+                    parts.append({**part, "text": text})
+                else:
+                    parts.append(part)
+            messages.append({**message, "content": parts})
+        else:
             messages.append(message)
-            continue
-        content = message["content"]
-        for kind, pattern in _PII_PATTERNS:
-            new_content, n = pattern.subn(f"[REDACTED_{kind.upper()}]", content)
-            if n:
-                redacted_any = True
-                content = new_content
-        messages.append({**message, "content": content})
     body["messages"] = messages
 
     if redacted_any:

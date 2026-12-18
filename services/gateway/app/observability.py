@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import logging
 import sys
-import time
 import uuid
 from contextvars import ContextVar
 
@@ -180,14 +179,3 @@ def log_event(logger: logging.Logger, message: str, **fields: object) -> None:
 
 def new_request_id() -> str:
     return uuid.uuid4().hex
-
-
-class Timer:
-    """Small helper so route code reads as `with Timer() as t: ...` then `t.elapsed`."""
-
-    def __enter__(self) -> "Timer":
-        self._start = time.monotonic()
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        self.elapsed = time.monotonic() - self._start

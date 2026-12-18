@@ -26,20 +26,25 @@ from .config import settings
 from .observability import cache_hits_total, cache_misses_total
 
 
+# Fields that change how a response is *delivered*, never what it says.
+# Everything else in the (already policy-applied) body is part of the key.
+_DELIVERY_ONLY_FIELDS = frozenset({"stream", "stream_options"})
+
+
 def _cache_key(tenant_hash: str, body: dict[str, Any]) -> str:
-    # Only the fields that affect the model's output matter; stripping
-    # `stream` lets a streaming and non-streaming request with otherwise
-    # identical content share a cache entry.
-    material = {
-        "tenant": tenant_hash,
-        "model": body.get("model"),
-        "messages": body.get("messages"),
-        "max_tokens": body.get("max_tokens"),
-        "temperature": body.get("temperature"),
-        "chat_template_kwargs": body.get("chat_template_kwargs"),
-    }
+    # The whole request minus delivery-only fields, not an allowlist of
+    # fields believed to matter. The allowlist this replaced (model,
+    # messages, max_tokens, temperature, template kwargs) let two requests
+    # differing only in top_p, stop, seed, response_format, tools... share
+    # an entry - found by the close-out audit. A field nobody thought of is
+    # now a cache miss, which is the safe direction to be wrong in.
+    material = {k: v for k, v in body.items() if k not in _DELIVERY_ONLY_FIELDS}
     digest = hashlib.sha256(
-        json.dumps(material, sort_keys=True).encode("utf-8")
+        json.dumps(
+            {"tenant": tenant_hash, "request": material},
+            sort_keys=True,
+            default=str,
+        ).encode("utf-8")
     ).hexdigest()
     return f"cache:{digest}"
 

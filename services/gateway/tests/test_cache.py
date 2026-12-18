@@ -42,3 +42,33 @@ async def test_different_messages_are_different_cache_entries(redis):
     await cache.set("tenant-a", BODY, {"id": "first"})
     other = {**BODY, "messages": [{"role": "user", "content": "bye"}]}
     assert await cache.get("tenant-a", other) is None
+
+
+# Found by the close-out audit: the key used to be built from a fixed
+# allowlist (model, messages, max_tokens, temperature, template kwargs), so
+# two requests differing only in a sampling or output-shape field shared
+# an entry - the same tenant got a cached answer to a different question.
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("top_p", 0.1),
+        ("stop", ["\n"]),
+        ("seed", 7),
+        ("presence_penalty", 1.5),
+        ("frequency_penalty", 1.5),
+        ("response_format", {"type": "json_object"}),
+        ("tools", [{"type": "function", "function": {"name": "f"}}]),
+        ("logit_bias", {"1": 5}),
+    ],
+)
+async def test_any_output_affecting_field_changes_the_cache_key(redis, field, value):
+    cache = ResponseCache(redis)
+    await cache.set("tenant-a", BODY, {"id": "plain"})
+    assert await cache.get("tenant-a", {**BODY, field: value}) is None
+
+
+async def test_stream_options_do_not_affect_the_cache_key(redis):
+    cache = ResponseCache(redis)
+    await cache.set("tenant-a", BODY, {"id": "x"})
+    streaming = {**BODY, "stream": True, "stream_options": {"include_usage": True}}
+    assert (await cache.get("tenant-a", streaming))["id"] == "x"

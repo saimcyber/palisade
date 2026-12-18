@@ -8,6 +8,7 @@ including ones from exceptions raised before a route handler even runs.
 
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -27,6 +28,8 @@ from .observability import (
 from .routes import chat, health
 from .tenancy import TenantStore, load_tenants
 from .upstream import make_client
+
+_SAFE_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
 @asynccontextmanager
@@ -53,7 +56,12 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def add_request_id(request: Request, call_next):
-        req_id = request.headers.get("X-Request-ID") or new_request_id()
+        # A caller-supplied ID is echoed back, written into every log line
+        # and forwarded to vLLM - so only a short, plain token is trusted;
+        # anything else (oversized, spaces, quotes, separators) is replaced
+        # rather than propagated. Found by the close-out audit.
+        supplied = request.headers.get("X-Request-ID", "")
+        req_id = supplied if _SAFE_REQUEST_ID.fullmatch(supplied) else new_request_id()
         token = request_id_var.set(req_id)
         try:
             response = await call_next(request)
