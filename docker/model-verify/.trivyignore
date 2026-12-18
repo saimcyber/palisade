@@ -1,7 +1,7 @@
 # Reviewed, accepted-risk findings only - per docs/adr/0010, HIGH/CRITICAL
 # with no upstream fix get a justified entry here, not a loosened gate.
 # Re-evaluate whenever cosign's pinned version (Dockerfile, currently
-# v3.1.4 - verified as the actual latest release, not just assumed) or the
+# v3.1.7 - verified as the actual latest release, not just assumed) or the
 # base image changes: if either has since shipped a fix, remove the
 # matching entry and let a rebuild resolve it instead.
 #
@@ -36,12 +36,31 @@ CVE-2026-119373
 CVE-2026-119374
 CVE-2026-119379
 
-# --- cosign v3.1.4 (latest release) still vendors golang.org/x/net v0.61.0:
-# x/net/html quadratic-time parsing of crafted HTML (fixed in 0.62.0, in no
-# cosign release yet). cosign here runs one `verify-blob` against a local
-# bundle; at worst a hostile HTML response would stall this one-shot Job,
-# which fails closed - vLLM never starts. Availability only, never integrity.
-CVE-2026-78661
+# --- cosign v3.1.7 (latest release) is still built with Go 1.27.3. Moving
+# from v3.1.4 cleared its x/net and klauspost/compress findings, so those
+# entries were removed. These six are in the Go standard library, fixed in
+# Go 1.27.5, which no cosign release is built with yet. cosign runs here
+# once, as `verify-blob` against a bundle from this repository. The only
+# network use is an HTTPS client fetching Sigstore's TUF trust root from
+# a fixed host. The job sets no proxy, runs no server, and parses no
+# multipart or form bodies.
+#   CVE-2026-97044  IDNA label-length CPU use (hostnames are fixed, not input)
+#   CVE-2026-97047  ReverseProxy trailer dedup (server-side; no proxy runs)
+#   CVE-2026-97048  RFC 2231 parameter allocations (form/multipart parsing)
+#   CVE-2026-97049  Content-Disposition pinned in memory (multipart parsing)
+#   CVE-2026-97053  HTTPS-proxy pool mix-up (needs an https:// proxy; none set)
+#   CVE-2026-97050  encoding/json error-value blowup on hostile JSON. The
+#                   nearest real path: a TUF response that is both hostile and
+#                   served over TLS from Sigstore's CDN. Even then it only
+#                   costs this one-shot Job CPU and memory (it has limits),
+#                   and the Job fails closed - vLLM never starts. That hurts
+#                   availability, never integrity.
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
 
 # Debian trixie, status "affected" with no fixed package shipped (rechecked
 # in the close-out audit, when these three started failing every build).
