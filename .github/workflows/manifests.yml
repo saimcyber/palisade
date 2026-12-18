@@ -12,6 +12,9 @@
 #      bad pod shape (the init-container bypass included) and admit a good one
 #   4. kyverno apply - the chart and the observability stack pass the very
 #      policies that will judge them at admission
+#   5. every Argo CD Application's source and destination is permitted by
+#      the AppProject it names (ADR 0030) - a mismatch is otherwise only
+#      found when Argo CD refuses to sync the live app
 #
 # The signature policy is proven live, not here: keyless verification needs
 # Rekor and the registry (make demo section 6). SOPS-encrypted files are
@@ -23,12 +26,14 @@ on:
     paths:
       - "deploy/**"
       - "tests/policy/**"
+      - "tests/argocd/**"
       - ".github/workflows/manifests.yml"
   push:
     branches: [main]
     paths:
       - "deploy/**"
       - "tests/policy/**"
+      - "tests/argocd/**"
       - ".github/workflows/manifests.yml"
 
 permissions:
@@ -97,3 +102,9 @@ jobs:
             deploy/policies/kyverno-disallow-latest-tag.yaml \
             deploy/policies/kyverno-pod-security-baseline.yaml \
             "${resources[@]}" --remove-color
+
+      - name: argo cd applications stay inside their projects
+        run: |
+          python3 -m pip install --quiet --user pyyaml==6.0.5
+          python3 tests/argocd/check_projects.py deploy/argocd/projects.yaml \
+            deploy/argocd/root-app.yaml deploy/argocd/apps/*.yaml

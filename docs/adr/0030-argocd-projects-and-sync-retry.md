@@ -58,11 +58,32 @@ as before.
 - `kubeconform -strict` validates all three AppProjects and the retry
   blocks against Argo CD's published CRD schema (the `manifests`
   workflow, ADR 0029).
+- `tests/argocd/check_projects.py` checks every Application against
+  its project in the same workflow (see below for why that was needed).
 - The clean rebuild ran the new bootstrap end to end. All Applications
   reached Synced and Healthy under the new projects.
 - A test Application in `palisade` aimed at `kube-system` was refused
   with "application destination ... is not permitted in project",
   recorded in `docs/evidence/m5/12-close-out-*`.
+
+## What went wrong rolling it out
+
+The first push of this change took the live app-of-apps down. The root
+Application had no `destination.namespace`: Argo CD had always filled it
+in from each child manifest's own `metadata.namespace`. But a project's
+destination check reads the field *as written*, so `''` did not match
+`palisade-bootstrap`'s single permitted namespace, `argocd`. Root stopped
+syncing, which left the five children in the now-locked `default`
+project. Running workloads were untouched, since Argo CD deletes nothing
+it can't sync, but nothing could deploy until `namespace: argocd` was
+added and root re-applied.
+
+kubeconform passed the broken manifest, because each object was valid on
+its own. `tests/argocd/check_projects.py` now runs in the `manifests`
+workflow. It checks every Application's source and destination against
+the project it names, and refuses the `default` project. It fails on the
+root manifest exactly as it was first pushed, on an app moved to
+`default`, and on an app aimed at `kube-system`.
 
 ## Rejected
 

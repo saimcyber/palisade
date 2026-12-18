@@ -18,6 +18,12 @@ spec:
     path: deploy/argocd/apps
   destination:
     server: https://kubernetes.default.svc
+    # Explicit, not left empty: the palisade-bootstrap project permits only
+    # the argocd namespace, and Argo CD checks the destination as written,
+    # not the namespace in each child manifest's metadata. Left empty, the
+    # root app was refused the moment the project boundary went live
+    # (tests/argocd/check_projects.py now catches this before merge).
+    namespace: argocd
   syncPolicy:
     automated:
       prune: true
