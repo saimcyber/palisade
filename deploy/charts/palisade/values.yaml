@@ -16,7 +16,7 @@ gateway:
     # can meaningfully check against a signature made for one exact build.
     # Bumped automatically by ci.yml's bump-digest job - GATEWAY_DIGEST is
     # its anchor, don't remove it even though it renders as a no-op comment.
-    digest: sha256:0d5f01276e9c1686814c0615ddf6abf37a5ae4b0803f9c5cc0509facdfe0412a # GATEWAY_DIGEST
+    digest: sha256:f55fd7c5117752d26c510a7bbe36f3c59718e9841e3bbbca2266ca5186192d2f # GATEWAY_DIGEST
   replicas: 1
   port: 8080
   resources:
