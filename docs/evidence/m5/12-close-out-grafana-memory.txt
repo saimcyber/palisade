@@ -1,0 +1,23 @@
+Close-out: Grafana was OOMKilled by opening its own dashboards
+
+Found while capturing the README screenshots. The four dashboards were
+loaded one after another; the third showed "No data" on its tenant
+panels and the fourth never loaded. The same queries sent straight to
+Prometheus returned every series.
+
+=== the cause ===
+
+last=OOMKilled exit=137 restarts=1   limits.memory=256Mi
+memory.current 265797632 of 268435456 shortly after the restart
+
+=== the same load after each change (anon = memory that cannot be reclaimed) ===
+
+change                              rounds of 4 dashboards   anon    oom_kill
+limit 512Mi                         1                        251Mi   0
+limit 512Mi                         2                        393Mi   0
+limit 512Mi                         4                        443Mi   0
+limit 512Mi, GOMEMLIMIT=320MiB      4                        380Mi   0
+
+GOMEMLIMIT is a target for Go's garbage collector, not a hard cap, and
+the Prometheus data source plugin runs as a separate process inside the
+same container limit. That is why the total can exceed 320Mi.

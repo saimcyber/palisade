@@ -1,0 +1,50 @@
+Close-out: the budget bypass, n > 1 and malformed bodies, before and after ADR 0032
+
+=== BEFORE, on the previously deployed image ===
+
+# G1-G3 replay (before-fix) - tenant demo-c (key sha256 8cf688dcda20...)
+# gateway image: ghcr.io/saimcyber/palisade-gateway@sha256:bf644909ab4c2e4393dbbbe557755f15f01b2728260535a07ee315f8a5e75a14
+
+## G1 - negative max_tokens on a streaming request
+budget before:
+HTTP 200  body: data: {"error": "{\"error\":{\"message\":\"max_tokens must be at least 1, got -1000000. (parameter=max_tokens, value=-1000000)\",\"type\":\"BadRequestError\",\"param\":\"max_tokens\",\"code\":400}}"}
+budget after:  -999995
+
+## G1b - non-integer max_tokens
+HTTP 500  body: Internal Server Error
+
+## G2 - n=3 on one request (budgeted as one completion)
+HTTP 200  choices, completion_tokens: 3 24
+
+## G3 - malformed bodies
+body not json -> HTTP 500  Internal Server Error
+body [1,2,3] -> HTTP 500  Internal Server Error
+body "a string" -> HTTP 500  Internal Server Error
+body {"model":"palisade-small","messages":[]} -> HTTP 400  {"error":"{\"error\":{\"message\":\"Cannot apply chat template to an empty conversation. Provide at least one message.\"
+
+# tenant demo-c budget and rate-limit keys reset afterwards
+
+=== AFTER, on the deployed fixed image ===
+
+# G1-G3 replay (after-fix) - tenant demo-c (key sha256 8cf688dcda20...)
+# gateway image: ghcr.io/saimcyber/palisade-gateway@sha256:f55fd7c5117752d26c510a7bbe36f3c59718e9841e3bbbca2266ca5186192d2f
+
+## G1 - negative max_tokens on a streaming request
+(one legitimate max_tokens=4 request first, HTTP 200, so the counter exists)
+budget before: 17
+HTTP 400  body: {"error":"invalid_request","detail":"max_tokens must be a positive integer"}
+budget after:  17
+
+## G1b - non-integer max_tokens
+HTTP 400  body: {"error":"invalid_request","detail":"max_tokens must be a positive integer"}
+
+## G2 - n=3 on one request (budgeted as one completion)
+HTTP 200  choices, completion_tokens: 1 8
+
+## G3 - malformed bodies
+body not json -> HTTP 400  {"error":"invalid_request","detail":"request body is not valid JSON"}
+body [1,2,3] -> HTTP 400  {"error":"invalid_request","detail":"request body must be a JSON object"}
+body "a string" -> HTTP 400  {"error":"invalid_request","detail":"request body must be a JSON object"}
+body {"model":"palisade-small","messages":[]} -> HTTP 400  {"error":"invalid_request","detail":"messages must be a non-empty array"}
+
+# tenant demo-c budget and rate-limit keys reset afterwards

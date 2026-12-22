@@ -49,6 +49,23 @@ version (the full record is the close-out addendum in
   pull. Then Argo CD used up its retries during the crash loop and never
   created the gateway. `make gitops` now releases the page cache, and the
   apps retry with capped backoff. Both are in the RUNBOOK.
+- **Shipping the fixes broke things too.** Once the AppProjects went live,
+  the root app stopped syncing. It had no `destination.namespace`, and
+  Argo CD checks the field as written, so `''` matched nothing. The
+  workloads kept running, but nothing could deploy until I set it.
+  kubeconform had passed it, since each object was valid on its own. A
+  new CI check now compares every Application against its project. Then
+  every image build failed on newly published CVEs. Along the way, a
+  "clean" scan of the cosign binary turned out to have examined nothing,
+  because Trivy skips files without the executable bit. I'd already put
+  the claim in a commit message, so the next commit corrects it.
+- **The final rebuild found more.** Streaming the vLLM image ate the host's
+  memory before the one-off cache release even ran, so two rebuilds were
+  killed part-way. The release now runs throughout the pull. Then the
+  README screenshots caught Grafana a second time: opening the four
+  dashboards in a row got it OOMKilled at 256Mi, and the panels just said
+  "No data". `make demo` had passed minutes before, because it asks
+  Prometheus directly. Lesson: test the thing people actually look at.
 - AWS became an opt-in module (ADR 0028), since the account is gone.
   `main` is protected against force-pushes, and Dependabot is on.
 

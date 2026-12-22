@@ -623,12 +623,12 @@ def explain(D):
          "the actual VRAM footprint, the correct `VLLM_WSL2_ENABLE_PIN_MEMORY` fix. When the cluster then "
          "failed differently, it was immediately clear the cluster path itself had to be the cause, not the "
          "model or its settings."),
-        ("`k3d image import` said it succeeded. How did you find out it hadn't?",
+        ("k3d image import said it succeeded. How did you find out it hadn't?",
          "The Deployment came up with `imagePullPolicy: IfNotPresent` and immediately failed to find the "
          "image. Checking `crictl images` directly inside the node showed vLLM was simply absent, despite "
          "the tool's own \"Successfully imported\" message - which, read literally, only describes the "
          "import pipeline completing, not the content landing."),
-        ("Why does `--kv-cache-memory-bytes` fix something `--gpu-memory-utilization` couldn't?",
+        ("Why does --kv-cache-memory-bytes fix something --gpu-memory-utilization couldn't?",
          "The utilization flag asks vLLM to compute a KV-cache size as a percentage of a reported total VRAM "
          "figure. If that total (or the free-memory snapshot it is measured against) is itself off inside "
          "the nested k3d-node-container CDI path, every percentage computed from it inherits the error. "

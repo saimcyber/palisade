@@ -81,10 +81,11 @@ budget bypass (a negative `max_tokens` on a streaming request credited the
 tenant: one request moved the counter to `-999995`), an init-container
 bypass of every Kyverno rule, CI signing a build it hadn't scanned, Argo
 CD apps that could deploy anywhere, and a Grafana plugin auto-update that
-had silently blanked every dashboard. Each is in an ADR
+had silently blanked every dashboard. The design decisions are in ADRs
 ([0028](docs/adr/0028-aws-opt-in-module.md)–[0032](docs/adr/0032-request-validation-and-stream-settlement.md))
-and the M5 document's close-out addendum, with before and after evidence
-in [`docs/evidence/m5/`](docs/evidence/m5/).
+and every finding is in the M5 document's close-out addendum. The
+`12-close-out-*` files in [`docs/evidence/m5/`](docs/evidence/m5/) hold the
+proof, including a clean rebuild and a full `make demo` run afterwards.
 
 **API notes.** The gateway speaks the OpenAI chat-completions API with a
 few deliberate restrictions: `max_tokens` must be a positive integer (and
@@ -99,6 +100,31 @@ make demo          # the whole platform, live, with pass/fail checks (DEMO_CHAOS
 make tunnel        # a public https URL for the capped demo tenant; make tunnel-down to stop it
 make dashboards    # Grafana on http://localhost:3000 - SLO, GPU, Cost & Tenancy, Security
 ```
+
+**What it looks like.** All four dashboards were captured from the live
+cluster after a load test and a `make demo` run. Below, tenant-b runs out
+of budget and gets refused while tenant-a carries on, and repeated prompts
+start being served from the cache:
+
+![Cost and tenancy dashboard: tokens per second, budget remaining and budget rejections per tenant, and cache hit rate](docs/img/dashboard-cost.png)
+
+The SLO view of the same run. The wide plateau is the load test being
+rate-limited. The later error spike is two failed requests out of very few,
+from the demo deleting vLLM mid-response, and it clears on its own:
+
+![SLO dashboard: request rate by status, error rate, p95 latency, time to first token, and in-flight requests against load shedding](docs/img/dashboard-slo.png)
+
+<details>
+<summary>GPU and Security dashboards</summary>
+
+VRAM drops when vLLM is deleted and returns when its replacement loads the
+model:
+
+![GPU dashboard: utilisation, VRAM used, vLLM queue depth and completion tokens per second](docs/img/dashboard-gpu.png)
+
+![Security dashboard: auth failures, prompt guard blocks, rate-limited requests and Kyverno denials](docs/img/dashboard-security.png)
+
+</details>
 
 `make demo` runs against the real cluster, nothing mocked: a streamed
 completion from the GPU, auth and the prompt guard refusing bad requests,

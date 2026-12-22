@@ -1,0 +1,15 @@
+Close-out: a fresh clone of the public repository
+
+commit 0765332
+$ make test
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+101 passed, 1 skipped, 1 warning in 2.03s
+$ make doctor
+  WARN  CUDA compute           not checked here - run: make cuda-check
+
+Summary  30 passed  1 warnings  0 failed
+
+$ make check-time
+check-time: clean

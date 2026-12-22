@@ -1,0 +1,32 @@
+Close-out: Argo CD refuses an Application outside its project (ADR 0030)
+
+# AppProject boundary test - live cluster, Argo CD quay.io/argoproj/argocd:v3.5.3
+
+## 1. palisade project, destination kube-system (must be refused)
+   project=palisade source=https://github.com/saimcyber/palisade.git destination namespace=kube-system
+   apply: application.argoproj.io/pt-kube-system created
+   conditions:
+     InvalidSpecError: application destination server 'https://kubernetes.default.svc' and namespace 'kube-system' do not match any of the allowed destinations in project 'palisade'
+   sync status: Unknown
+   cleanup: application.argoproj.io "pt-kube-system" deleted from argocd namespace
+
+## 2. palisade project, a foreign source repo (must be refused)
+   project=palisade source=https://github.com/argoproj/argocd-example-apps.git destination namespace=palisade
+   apply: application.argoproj.io/pt-foreign-repo created
+   conditions:
+     InvalidSpecError: application repo https://github.com/argoproj/argocd-example-apps.git is not permitted in project 'palisade'
+   sync status: Unknown
+   cleanup: application.argoproj.io "pt-foreign-repo" deleted from argocd namespace
+
+## 3. locked default project, otherwise-valid app (must be refused)
+   project=default source=https://github.com/saimcyber/palisade.git destination namespace=palisade
+   apply: application.argoproj.io/pt-default created
+   conditions:
+     InvalidSpecError: application destination server 'https://kubernetes.default.svc' and namespace 'palisade' do not match any of the allowed destinations in project 'default'
+     InvalidSpecError: application repo https://github.com/saimcyber/palisade.git is not permitted in project 'default'
+   sync status: Unknown
+   cleanup: application.argoproj.io "pt-default" deleted from argocd namespace
+
+## kube-system untouched
+   resources with an Argo CD tracking annotation in kube-system: 0
+## leftover test apps: 0

@@ -62,9 +62,11 @@ as before.
   its project in the same workflow (see below for why that was needed).
 - The clean rebuild ran the new bootstrap end to end. All Applications
   reached Synced and Healthy under the new projects.
-- A test Application in `palisade` aimed at `kube-system` was refused
-  with "application destination ... is not permitted in project",
-  recorded in `docs/evidence/m5/12-close-out-*`.
+- Three test Applications were refused live with `InvalidSpecError`: one
+  in `palisade` aimed at `kube-system` ("do not match any of the allowed
+  destinations in project 'palisade'"), one with a foreign source repo,
+  and one in the locked `default` project. Recorded in
+  `docs/evidence/m5/12-close-out-appproject-refusal.txt`.
 
 ## What went wrong rolling it out
 

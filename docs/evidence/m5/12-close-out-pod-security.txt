@@ -1,0 +1,13 @@
+Close-out: server-side dry-run of Pod Security Admission `restricted`
+against the running pods. No warning means every pod already complies.
+
+== pods judged
+model-verify-76rkv
+palisade-gateway-559d8666c9-hs8r7
+redis-5b99747c47-dl7nb
+vllm-7bbb86966f-z4sn2
+== dry-run: enforce=restricted (v1.36)
+namespace/palisade not labeled (server dry run)
+exit=0
+== same against monitoring (informational - not labelled by this change)
+namespace/monitoring not labeled (server dry run)

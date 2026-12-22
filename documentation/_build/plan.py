@@ -382,11 +382,11 @@ def milestones(D):
         ["", "Milestone", "The goal", "Status"],
         [
             ["**M0**", "Foundations", "A local Kubernetes cluster where a scheduled pod can drive the GPU", "**COMPLETE**"],
-            ["**M1**", "The inference service", "A model served on the GPU behind an OpenAI-compatible gateway", "**NEXT**"],
-            ["**M2**", "Supply chain and CI/CD", "Nothing ships that is not scanned, attested and signed", "Not started"],
-            ["**M3**", "Kubernetes, GitOps, policy", "Git is the only path to production, and the cluster enforces it", "Not started"],
-            ["**M4**", "Platform and observability", "Per-tenant budgets and cost visible on a dashboard", "Not started"],
-            ["**M5**", "Resilience and proof", "Evidence it performs, survives failure, and can be understood", "Not started"],
+            ["**M1**", "The inference service", "A model served on the GPU behind an OpenAI-compatible gateway", "**COMPLETE**"],
+            ["**M2**", "Supply chain and CI/CD", "Nothing ships that is not scanned, attested and signed", "**COMPLETE** (AWS: opt-in module)"],
+            ["**M3**", "Kubernetes, GitOps, policy", "Git is the only path to production, and the cluster enforces it", "**COMPLETE**"],
+            ["**M4**", "Platform and observability", "Per-tenant budgets and cost visible on a dashboard", "**COMPLETE**"],
+            ["**M5**", "Resilience and proof", "Evidence it performs, survives failure, and can be understood", "**COMPLETE**"],
         ],
         widths=[0.5, 1.5, 3.5, 1.1],
     )
@@ -441,6 +441,8 @@ def milestones(D):
     D.bullet("`terraform plan` on pull requests, `apply` gated on merge")
     D.p("**Acceptance:** a green pipeline emits a signed image with an SBOM; `cosign verify` succeeds "
         "from the terminal; the GitHub repository contains **no stored AWS secrets**.")
+    D.callout("Status of the AWS part",
+              "The AWS integration was built and verified against a real account: OIDC roles, Terraform plan on pull requests, apply on merge (ADR 0009). That account has since been closed, so the integration is now an **opt-in module**, off by default. Nothing at runtime depends on it. Anyone can switch it on with their own account by setting four repository variables, and the workflow shows as skipped, never failed, until then (ADR 0028).")
 
     # ---------------- M3
     D.h2("M3 - Kubernetes, GitOps and policy   (COMPLETE)")
@@ -458,7 +460,7 @@ def milestones(D):
         "demonstration in the project.")
 
     # ---------------- M4
-    D.h2("M4 - Platform features and observability   (NEXT)")
+    D.h2("M4 - Platform features and observability   (COMPLETE)")
     D.p("**Goal:** the platform becomes multi-tenant and legible - who is using it, what it costs, "
         "and whether it is healthy.")
     D.bullet("Hashed per-tenant API keys and sliding-window rate limits")
@@ -473,7 +475,7 @@ def milestones(D):
         "hits its budget ceiling and receives `429` while the other is unaffected.")
 
     # ---------------- M5
-    D.h2("M5 - Resilience, proof and storytelling")
+    D.h2("M5 - Resilience, proof and storytelling   (COMPLETE)")
     D.callout("Do not skip this milestone",
               "M0-M4 build the system. **M5 is what actually gets you hired.** Many repositories "
               "contain similar infrastructure; almost none contain a threat model, an SLO backed by "

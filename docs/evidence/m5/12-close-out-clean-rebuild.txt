@@ -1,0 +1,56 @@
+Close-out: clean rebuild - make down, make up, make gpu-check, make gitops
+
+Step headings, results and final state; image-pull progress left out.
+
+==> Preflight
+  ok   docker + k3d present
+  ok   host is WSL2 - will use CDI for GPU injection
+  ok   docker can pass through the GPU
+  ok   node image palisade/k3s-nvidia:v1.36.4-k3s1 already built
+==> Creating k3d cluster 'palisade' (profile: lite)
+  ok   cluster created
+  ok   kubectl context -> k3d-palisade
+==> Waiting for the node to become Ready
+  ok   node Ready
+==> Waiting for the nvidia RuntimeClass
+  ok   RuntimeClass nvidia present
+==> Generating the CDI spec inside k3d-palisade-server-0
+  ok   spec written to /etc/cdi/nvidia.yaml
+  ok   appended libdxcore.so mount (works around the nvidia-ctk WSL gap)
+  ok   nvidia-container-runtime mode = cdi
+==> GPU wiring complete
+==> Cluster ready
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION                             CONTAINER-RUNTIME
+==> Submitting the GPU check job
+==> Waiting for the job to complete
+PASS: the scheduler placed this pod and it can drive the GPU.
+==> 1/6  age key for the SOPS plugin
+==> Checking for an existing key at /home/saim/.config/palisade/age.key
+  ok   found - reusing it, not generating a new one
+==> Checking for the sops-age Secret in namespace 'argocd'
+  note not found - creating it
+  ok   provisioned - the repo-server's SOPS plugin can now decrypt deploy/secrets/*.enc.yaml
+==> 2/6  Argo CD + Kyverno (Terraform Helm provider)
+  ok   applied
+==> 3/6  Waiting for Kyverno and Argo CD to be Available
+  ok   both controllers up
+==> 4/6  Pre-pulling the vLLM image into the node
+  note pulling docker.io/vllm/vllm-openai@sha256:61fc8a896b0a4fbbbdc063bc4b0dbc25ce98e02b5050c24aeb7830ac02039b14 (large - streamed layer by layer)
+  ok   pulled
+  ok   page cache released back to Windows (WSL2 - GPU memory is charged to the host)
+==> 5/6  Root Application (app-of-apps)
+==> 6/6  Waiting for every Application to be Synced + Healthy
+NAME                             SYNC STATUS   HEALTH STATUS
+palisade                         Synced        Healthy
+palisade-observability           Synced        Healthy
+palisade-observability-secrets   Synced        Healthy
+palisade-policies                Synced        Healthy
+palisade-secrets                 Synced        Healthy
+root                             Synced        Healthy
+NAME                                READY   STATUS      RESTARTS   AGE
+model-verify-mh7kd                  0/1     Completed   0          6m14s
+palisade-gateway-5485468cf8-nmplf   1/1     Running     0          32s
+redis-5b99747c47-dl7nb              1/1     Running     0          7m45s
+vllm-7bbb86966f-h44gd               1/1     Running     0          2m14s
+REBUILD OK
+EXIT=0

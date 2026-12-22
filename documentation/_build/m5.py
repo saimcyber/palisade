@@ -7,6 +7,7 @@ SECTIONS = [
     "cover", "what_it_was_for", "starting_point", "decisions",
     "what_was_built", "how_it_was_done", "deep_dive", "deviations",
     "tool_choices", "limitations", "mistakes", "explain", "glossary_and_next",
+    "close_out_audit",
 ]
 
 REBUILD_RESULT = (
@@ -639,3 +640,236 @@ def glossary_and_next(D):
               "now proof - a load test that found the real ceiling, a chaos day and a repeatable demo "
               "that found bugs nothing else caught, and a public URL a stranger can use. Everything "
               "claimed here is backed by a transcript in `docs/evidence/`.", "ok")
+
+
+# =============================================================================
+def close_out_audit(D):
+    D.h1("13. Addendum - The Close-out Audit")
+    D.p("Before the project was declared finished, every layer was audited again from scratch: the "
+        "gateway code, the chart and policies, the Argo CD apps, all eight workflows, every Dockerfile "
+        "and script, the observability stack, the docs, and the GitHub settings themselves. This "
+        "section records what that audit found, what was changed, and what still stands as a known "
+        "limit. Nothing here was smoothed out of the record. Several findings were bugs in work "
+        "earlier milestones had called complete, and two of the incidents below were caused by the "
+        "audit's own fixes.", color=SLATE)
+    dual(D,
+         "The project already passed every milestone test. The audit asked a harder question: if a "
+         "careful reviewer went through it line by line, what would they find? It turned out to be "
+         "quite a lot. The most serious was a way to give yourself unlimited free usage by asking for "
+         "a negative number of words. All of it was fixed, tested, and re-proved on a freshly built "
+         "cluster.",
+         "Seven gateway defects (G1-G7), eleven platform and CI gaps (P1-P11) and five missing "
+         "deliverables (D1-D5) were found by reading code, not by tests, because no existing test "
+         "exercised them. Each gateway fix landed with a test that failed first. Then the fixes were "
+         "replayed against the live cluster before and after deployment. The work produced five new "
+         "ADRs (0028-0032).")
+
+    D.h2("13.1 Gateway defects")
+    D.table(
+        ["#", "Finding", "Fix"],
+        [
+            ["G1", "`max_tokens` was never type- or range-checked. A negative value made the budget "
+             "reservation negative, and on the streaming error path that reservation was kept, so one "
+             "request permanently **credited** the tenant. Replayed live: one request took the budget "
+             "counter to -999995. A string value raised a 500",
+             "Rejected with an audited 400 unless it is a positive integer, then clamped to the ceiling "
+             "(ADR 0032)"],
+            ["G2", "`n` and `best_of` were passed through. One request could generate n completions "
+             "while budgeting and shedding counted it as one. Replayed live: `n=3` returned three "
+             "choices", "`n` forced to 1, `best_of` dropped"],
+            ["G3", "An invalid JSON body, or valid JSON that is not an object, raised an unhandled 500, "
+             "after the rate-limit slot was spent and with no audit line. Same bug class as "
+             "POSTMORTEM-001", "Audited 400 with a counted metric"],
+            ["G4", "PII redaction skipped the OpenAI multi-part content form "
+             "(`content: [{type: text, ...}]`), which the threat model said was always redacted",
+             "Each text part is redacted"],
+            ["G5", "The cache key ignored `top_p`, `stop`, `seed`, penalties, `tools` and similar, so a "
+             "tenant could be served a cached answer to a different request",
+             "Key is the whole policy-applied body (minus stream flags) plus the tenant"],
+            ["G6", "A streaming response cancelled before its first chunk could leak its limiter slot "
+             "and reservation", "Settlement moved into the response object itself, with status 499 "
+             "for client disconnects. Proven by a test that closes an un-iterated stream"],
+            ["G7", "Dead `Timer` class; client `X-Request-ID` echoed and forwarded with no length or "
+             "charset limit", "`Timer` removed; ID accepted only if short and `[A-Za-z0-9._-]`"],
+        ],
+        widths=[0.4, 3.6, 2.6],
+        size=8.6,
+    )
+
+    D.h2("13.2 Platform, CI and supply-chain gaps")
+    D.table(
+        ["#", "Finding", "Change"],
+        [
+            ["P1", "`terraform` was red on main: the AWS account behind it no longer exists",
+             "AWS became an opt-in module - see 13.4 (ADR 0028)"],
+            ["P2", "Nothing under `deploy/` had CI, so chart, policy and Argo changes reached the cluster "
+             "unchecked", "New `manifests` workflow: `helm lint --strict`, `kubeconform -strict` with "
+             "CRD schemas, `kyverno test` against fixture pods, `kyverno apply` over the real chart, and "
+             "a project-boundary check for every Argo CD Application"],
+            ["P3", "Kyverno rules checked only `containers`, so an init container could run `:latest` "
+             "or as a writable root", "Init containers covered by every rule, plus Pod Security "
+             "Admission `restricted` enforced on both namespaces (ADR 0029)"],
+            ["P4", "CI scanned one build and pushed a second, so the signed digest was never the "
+             "scanned one", "The pushed digest itself is re-scanned before it is signed (ADR 0031)"],
+            ["P5", "cosign, sops and syft were downloaded with no checksum check, and cosign is "
+             "model-verify's own trust anchor", "Every download checked with `sha256sum -c` against "
+             "upstream checksums"],
+            ["P6", "redis, grafana, prometheus, kube-state-metrics and vLLM pinned by tag only",
+             "All pinned `tag@sha256:`"],
+            ["P7", "Seven pods that never call the Kubernetes API still had a service-account token "
+             "mounted", "`automountServiceAccountToken: false` on those seven; kube-state-metrics, "
+             "which does read the API, keeps its token"],
+            ["P8", "Every Argo CD app ran in the unrestricted `default` project",
+             "Two scoped AppProjects; `default` locked to nothing (ADR 0030)"],
+            ["P9", "`gitops-up.sh` declared success at four Synced apps out of six",
+             "Expected count derived from the files in `deploy/argocd/apps/`"],
+            ["P10", "Nothing alerted if the gateway itself was down: the burn-rate rule needs gateway "
+             "data to fire", "`PalisadeGatewayDown` alert, rule tests and a runbook entry"],
+            ["P11", "`main` was unprotected (a force-push is what turned `terraform` red); Dependabot "
+             "was off", "Ruleset blocking force-push and deletion; Dependabot alerts, security updates "
+             "and a grouped `dependabot.yml`"],
+        ],
+        widths=[0.4, 3.2, 3.0],
+        size=8.6,
+    )
+    D.p("The missing deliverables were the README screenshots, a stale status table in the project "
+        "plan, a devlog that stopped at M3, the `FUTURE.md` the plan's scope rule names, and README "
+        "references to test folders that held only placeholders. All five were fixed.", size=10)
+
+    D.h2("13.3 What went wrong while shipping the fixes")
+    D.p("These were not in the audit's findings list. They surfaced because the fixes were deployed "
+        "and re-proved instead of only being unit-tested, which is the strongest argument for doing "
+        "exactly that.", color=SLATE)
+    D.table(
+        ["Incident", "Cause", "Resolution"],
+        [
+            ["Every Grafana dashboard rendered blank", "Grafana 13's background installer tries to "
+             "update bundled plugins at startup, fails on the read-only root filesystem, and leaves "
+             "the Prometheus data source plugin unregistered",
+             "`GF_PLUGINS_PREINSTALL_DISABLED` and `GF_PLUGINS_PLUGIN_ADMIN_ENABLED=false`, verified "
+             "in a local container before it shipped"],
+            ["vLLM crash-looped with `torch.OutOfMemoryError` while reporting VRAM free",
+             "GPU memory under WSL2 is charged to the Windows `vmmemWSL` process's commit. With the "
+             "system drive nearly full, the pagefile could not grow, so Windows commit ran out",
+             "Page caches dropped and memory compacted inside the node before vLLM starts (scripted "
+             "into `gitops-up.sh`); runbook section under PalisadeRestartLoop"],
+            ["The first two attempts at the final clean rebuild were stopped because the host ran out "
+             "of memory", "The same accounting, one step earlier. Streaming the vLLM image into the "
+             "node filled the VM with page cache faster than Windows took it back, leaving about 1 GB "
+             "of commit headroom. Releasing the cache once, after the pull, came too late",
+             "`gitops-up.sh` now releases the cache continuously while the image streams. The next "
+             "rebuild kept several GB of headroom through the same pull"],
+            ["Dashboards read `No data` while Prometheus had every series", "Opening the four "
+             "dashboards in a row got Grafana OOMKilled at its 256Mi limit, which it nearly fills at "
+             "idle. `make demo` could not see it, because it queries Prometheus directly",
+             "Limit raised to 512Mi and `GOMEMLIMIT` set, so Go's garbage collector works to a "
+             "budget. The same load then peaked at 380Mi with no kills"],
+            ["The first sync gave up and the gateway was never created", "vLLM's slow start "
+             "outlasted the five sync retries the apps then allowed", "Unlimited retries with capped "
+             "exponential backoff on every child app (ADR 0030)"],
+            ["The prepulled vLLM image was not recognised under its new digest reference", "An image pulled by tag has "
+             "no repo digest recorded, so containerd's CRI could not resolve the new `@sha256:` "
+             "reference to it", "The prepull now pulls by digest"],
+            ["The app-of-apps stopped syncing when the AppProjects went live", "The root app had no "
+             "`destination.namespace`. Argo CD checks the field as written, so an empty string did not "
+             "match the bootstrap project's only permitted namespace. Running workloads were "
+             "untouched, but nothing could deploy",
+             "`namespace: argocd` set explicitly, plus a CI check that compares every Application "
+             "against its project. That check fails on the manifest as first pushed"],
+            ["All four image builds failed the Trivy gate", "New HIGH CVEs were published between "
+             "runs, not caused by any change in the images", "cosign bumped to the newest release. "
+             "Where no fix exists, each CVE got an entry justified against the image itself "
+             "(`locale -a`, no `sqlite3` shell, sops and cosign making no request of the affected "
+             "kind). A local build re-gated before pushing"],
+            ["A commit message claimed a binary was scanned clean when it had not been scanned at all",
+             "Trivy's Go-binary analyzer skips files without the executable bit, and the test "
+             "download never set it", "Rescanned with `chmod +x`; the false claim corrected in the "
+             "next commit, since rewriting history on a protected branch is not an option"],
+            ["A model-verify digest bump never ran", "The Job is an Argo CD Sync hook, and hooks are "
+             "left out of the diff, so a hook-only change leaves the app Synced", "Kept deliberately "
+             "(the model bytes had not changed, and forcing a sync would restart vLLM) and documented "
+             "in the template, correcting a comment that claimed the opposite"],
+        ],
+        widths=[1.7, 2.6, 2.3],
+        size=8.4,
+    )
+    D.callout("Lesson",
+              "A scanner reporting nothing is not the same as a scanner reporting clean. Before "
+              "trusting a zero, check the tool actually looked: here, one `ls -l` would have shown "
+              "the missing executable bit. The same applies to every gate in this project. A Kyverno "
+              "test passing proves nothing until a fixture that must fail does fail, which is why "
+              "`tests/policy/` contains seven pods built to be refused.")
+
+    D.h2("13.4 AWS: built, verified, then made opt-in")
+    dual(D,
+         "The AWS part proved that the build pipeline can reach a cloud account without any stored "
+         "password. It worked and was recorded. Later the account was closed, and paying to keep it "
+         "open would prove nothing new, so it is now an optional plug-in. It stays switched off until "
+         "someone connects their own account.",
+         "No account ID is committed any more. The Terraform backends are partial "
+         "(`backend.hcl.example`), the account and OIDC subject prefix are required inputs "
+         "(`terraform.tfvars.example`), and both workflow jobs are gated on `vars.AWS_ENABLED`, so on "
+         "this repository they show as skipped rather than failed. Enabling it takes a billing alarm, "
+         "a manual bootstrap, four repository variables and a push. "
+         "`infra/terraform/aws/README.md` documents that, and ADR 0028 records the decision. The "
+         "ADR 0009 evidence is unchanged: it did run.")
+
+    D.h2("13.5 Limits that still stand")
+    D.bullet("**Accepted-risk CVEs with no fix yet.** sops v3.13.3 and cosign v3.1.7 are the newest "
+             "releases and are still built with Go toolchains that carry known net/http findings. "
+             "Several Debian packages have no fixed version. Each entry is justified against how the "
+             "image uses the code, and each file says when to remove it.", size=10)
+    D.bullet("**Hook-only changes do not sync** (13.3). A new verifier runs at the next real sync, or "
+             "on `argocd app sync palisade`.", size=10)
+    D.bullet("**WSL2 commit headroom is tied to free space on the system drive.** The reclaim step "
+             "makes vLLM's start reliable, but it cannot create memory Windows does not have.", size=10)
+    D.bullet("**A 16 GB machine is the floor, not a comfortable fit.** The full stack runs, but the "
+             "image pull and vLLM's start both need the reclaim step above.", size=10)
+    D.bullet("**Dependency updates are proposed, not applied.** Dependabot opens grouped pull "
+             "requests. Merging them is a reviewed human decision, and each one re-runs the gates.",
+             size=10)
+    D.bullet("**Local tool installs are version-pinned but not checksum-verified.** "
+             "`install-tools.sh` sets up a developer machine. Everything that ships is checksum-verified.",
+             size=10)
+
+    D.h2("13.6 Final verification")
+    dual(D,
+         "With the audit's fixes in place, the whole platform was deleted and rebuilt from nothing, and "
+         "every check was run again on the result. The attack that used to give a customer free usage "
+         "is now refused, and the platform still recovers on its own when its main part is deleted.",
+         "The cluster was rebuilt with `make down`, `make up`, `make gpu-check` and `make gitops`. "
+         "Every image it runs from this repository was built, scanned and signed by CI, and admitted "
+         "by Kyverno on that signature. The checks below ran against that cluster. They also turned up "
+         "the Grafana memory limit in 13.3, which was then fixed on the running cluster through Argo CD, "
+         "so that one change is verified live but came after the rebuild.")
+    D.table(
+        ["Check", "Result", "Evidence (docs/evidence/m5/)"],
+        [
+            ["Clean rebuild", "All six Applications Synced and Healthy; vLLM ready on its first start",
+             "`12-close-out-clean-rebuild.txt`"],
+            ["`make demo`", "Every check passed, including vLLM deleted mid-response and recovering",
+             "`12-close-out-make-demo.txt`"],
+            ["Negative `max_tokens` replay", "Before: accepted, budget moved to -999995. After: 400, "
+             "budget unchanged", "`12-close-out-request-validation.txt`"],
+            ["Two-tenant load test", "Tenant A 100% served, p95 1.39 s against a 2 s target; tenant B "
+             "stopped at its budget", "`12-close-out-load-tests.txt`"],
+            ["Saturation load test", "No unlabelled errors in 16,071 requests; served p95 888 ms "
+             "against a 1 s target", "`12-close-out-load-tests.txt`"],
+            ["Argo CD project boundaries", "Three out-of-bounds Applications, all refused",
+             "`12-close-out-appproject-refusal.txt`"],
+            ["Pod Security `restricted`", "Every running pod in `palisade` complies",
+             "`12-close-out-pod-security.txt`"],
+            ["Fresh clone from GitHub", "101 unit tests pass; `make doctor` reports no failures",
+             "`12-close-out-fresh-clone.txt`"],
+        ],
+        widths=[1.7, 3.0, 1.9],
+        size=8.6,
+    )
+    D.p("Served latency under saturation was higher than in the earlier baseline (p95 888 ms against "
+        "717 ms) while staying inside the target. Each run is a single sample of a few dozen served "
+        "requests on a laptop GPU shared with the desktop, so the difference is recorded here rather "
+        "than explained.", size=10)
+    D.p("During the rebuild Kyverno also refused the genuine `model-verify` image once, because "
+        "fetching its signature from the registry timed out. That is the intended behaviour: when a "
+        "signature cannot be checked, the image does not run. The next retry verified and admitted it.",
+        size=10)
