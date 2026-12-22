@@ -4,7 +4,7 @@
 GitOps-delivered LLM serving with a verified supply chain, per-tenant token
 budgets, and policy enforcement at admission.
 
-https://github.com/user-attachments/assets/13440568-7b63-4a4c-849e-9a0a18b15b51
+https://github.com/user-attachments/assets/77ae7517-ca81-406b-b6da-1953ded806ed
 
 > Status: **M0–M5 complete.** The whole platform reproduces from
 > `make up && make gitops`, `make demo` exercises every control against the
