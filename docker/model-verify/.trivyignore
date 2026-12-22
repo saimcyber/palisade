@@ -76,3 +76,10 @@ CVE-2026-146838
 # .recover command. The shell is not installed (only the library), and no
 # application code in this image imports sqlite3.
 CVE-2026-119586
+# sqlite: two further FTS5 heap overflows (NEAR query, prefix-list merge),
+# Debian status "affected", no fix shipped. Both need an attacker to run SQL
+# or supply a database file, and nothing here opens one. Removing the library
+# was tried first: util-linux, an essential package, depends on it through
+# liblastlog2, so it can't be purged cleanly.
+CVE-2026-154739
+CVE-2026-154740
