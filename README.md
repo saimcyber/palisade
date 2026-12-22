@@ -4,6 +4,8 @@
 GitOps-delivered LLM serving with a verified supply chain, per-tenant token
 budgets, and policy enforcement at admission.
 
+https://github.com/user-attachments/assets/13440568-7b63-4a4c-849e-9a0a18b15b51
+
 > Status: **M0–M5 complete.** The whole platform reproduces from
 > `make up && make gitops`, `make demo` exercises every control against the
 > live cluster, and `make tunnel` puts it on a public URL behind a capped
@@ -95,10 +97,8 @@ audited `400 invalid_request` ([ADR 0032](docs/adr/0032-request-validation-and-s
 
 ## See it run
 
-[![Watch the demo: the model server is deleted halfway through an answer](docs/demo/poster.jpg)](https://github.com/saimcyber/palisade/raw/main/docs/demo/palisade-demo.mp4)
-
-The link downloads a 4 MB MP4, because GitHub does not play videos stored in
-a repository. It is a narrated walkthrough (synthetic voice, captions on screen): the model
+The video at the top of this page is a narrated walkthrough (synthetic voice,
+captions on screen; [the file](docs/demo/palisade-demo.mp4)): the model
 server is deleted mid-answer, a tenant runs out of budget, a validly signed
 image from the wrong workflow is refused, and the platform recovers by
 itself. It is typeset from the output and timings of
