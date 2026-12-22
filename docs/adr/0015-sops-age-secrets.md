@@ -45,7 +45,7 @@ provisioning.
   existing `.enc.yaml` file would need updating. Stated plainly: this
   project keeps no backup of that key beyond the one machine that
   generated it, which is an acceptable risk for a single-operator
-  portfolio project and would not be for a team one.
+  single-owner project and would not be for a team one.
 - The CMP sidecar's exact wiring (`repoServer.extraContainers`,
   `configs.cmp.plugins`) was written against the current, documented
   Argo CD Helm chart pattern but not yet exercised against a live sync -

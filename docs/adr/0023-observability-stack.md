@@ -61,7 +61,7 @@ behaviour-tested against synthetic input series with `promtool test rules`
 (`tests/prometheus/`, run via `extract_and_test.sh`, which extracts the
 ConfigMap's own `alerts.yaml` rather than keeping a second copy of it) -
 covering every rule's firing path, plus explicit negative cases for the
-two `for:`-qualified ones. This portfolio-scale platform still has no
+two `for:`-qualified ones. This single-node platform still has no
 on-call pager for them to page, though - running
 Alertmanager with no real receiver configured would be theatre. The rules
 fire and are visible in Prometheus's own `/alerts` page; wiring a receiver

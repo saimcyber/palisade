@@ -46,7 +46,7 @@ spec:
                 secretKeyRef:
                   name: grafana-admin
                   key: GF_SECURITY_ADMIN_PASSWORD
-            # No signup, no anonymous access - a portfolio demo has no
+            # No signup, no anonymous access - a local demo has no
             # real users to protect, but the defaults should still look
             # like a real deployment's.
             - name: GF_USERS_ALLOW_SIGN_UP

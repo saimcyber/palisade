@@ -45,7 +45,7 @@ def cover(D):
     D.table(
         ["Field", "Detail"],
         [
-            ["Milestone", "**M5 - Resilience, Proof and Storytelling**"],
+            ["Milestone", "**M5 - Resilience and Proof**"],
             ["Goal", "Prove the platform performs under load, survives real failures, and can be "
                      "understood by a stranger without the person who built it in the room"],
             ["Result", "**Passed.** Chaos day found two real bugs and an observability gap; turning it "
@@ -97,14 +97,14 @@ def what_it_was_for(D):
     D.h1("1. What M5 Was For")
     D.h2("1.1  The goal, stated simply")
     dual(D,
-         "M0-M4 built a working system. M5 is the part that actually gets it read by a hiring manager: "
+         "M0-M4 built a working system. M5 is the part that shows whether it can be trusted: "
          "proof it holds up under load, proof it survives real failures with a plan for what happens "
          "next, and documents that let a stranger understand what it does and does not do without asking "
          "the person who built it.",
          "Run a k6 saturation test to find the real breaking point, add deliberate load shedding so that "
          "breaking point fails gracefully instead of falling over, spend a chaos day deliberately "
          "breaking the live cluster and recording exactly what happens, and write the five documents a "
-         "real production system is expected to have but almost no portfolio project does: a threat "
+         "real production system is expected to have: a threat "
          "model, an SLO backed by measured numbers, a runbook, a cost analysis, and a blameless "
          "postmortem of a real failure.")
     D.h2("1.2  The acceptance test")

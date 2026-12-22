@@ -6,25 +6,12 @@ budgets, and policy enforcement at admission.
 
 https://github.com/user-attachments/assets/77ae7517-ca81-406b-b6da-1953ded806ed
 
-> Status: **M0–M5 complete.** The whole platform reproduces from
-> `make up && make gitops`, `make demo` exercises every control against the
-> live cluster, and `make tunnel` puts it on a public URL behind a capped
-> demo tenant. See the [status table](#status). A signed image built from
-> the wrong GitHub Actions workflow is refused by Kyverno exactly like an
-> unsigned one, even though the signature itself is real —
-> [recorded run](docs/evidence/m5/05-chaos-wrong-identity-signature.txt). Two
-> real bugs were found by deliberately breaking the system — not by review,
-> not by a test, by a `kubectl delete pod` and a `redis-cli CLIENT PAUSE` —
-> and fixed, tested, and re-verified live:
-> [postmortem](docs/POSTMORTEM-001.md). Load shedding caps how many requests
-> reach vLLM at once, refunding the reservation on every shed. Every claim
-> about what this platform can and can't do is now written down in one place
-> each: [`THREAT-MODEL.md`](docs/THREAT-MODEL.md),
-> [`SLO.md`](docs/SLO.md), [`RUNBOOK.md`](docs/RUNBOOK.md),
-> [`COST.md`](docs/COST.md), [`ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-> Everything from M3/M4 — Argo CD deploys from git, per-tenant budgets and
-> rate limits, Prometheus/Grafana watching without being able to block
-> anything — still holds, verified from a clean rebuild.
+> **Status: complete.** All six milestones (M0–M5) pass their acceptance tests
+> from a clean rebuild. `make up && make gitops` reproduces the platform, and
+> `make demo` checks every control against the live cluster.
+>
+> New here? The [project overview (PDF)](documentation/Palisade-Overview.pdf)
+> covers the whole project in one sitting.
 
 ```mermaid
 flowchart LR
@@ -169,20 +156,18 @@ Only the `tenant-public` key (10 requests/minute, 3000 tokens) is handed
 out. Why it's built this way, and what it doesn't protect against:
 [ADR 0026](docs/adr/0026-public-demo-tunnel.md).
 
-## Why I'm building this
+## Why I built this
 
-This is a personal learning project. I'm a Cyber Security undergrad going into
-platform / DevOps engineering, and I wanted one project where I actually build
-the infrastructure an AI company runs *around* a model — not just deploy a
-container. So Palisade is an open-source LLM on a local GPU wrapped in
-authentication, per-customer spending limits, abuse filtering, caching,
-monitoring, and a delivery pipeline that refuses to ship anything it can't
-cryptographically verify.
+Running a model is the easy part. The work an AI company needs from its platform
+team is everything *around* the model: who may call it, how much each customer
+may spend, what is allowed to run, and how anyone can tell when it breaks.
+Palisade is that layer, built end to end on one local GPU, with a delivery
+pipeline that refuses to ship anything it can't cryptographically verify.
 
-I work through it as milestones **M0–M5**, each gated on an acceptance test. The
-[devlog](docs/devlog.md) has the day-to-day notes; [`documentation/`](documentation/)
-has the polished per-milestone write-ups — including the dead ends, because
-those are where the learning is.
+I'm a Cyber Security undergraduate moving into platform and DevSecOps
+engineering. The work was split into milestones **M0–M5**, each gated on an
+acceptance test. [`documentation/`](documentation/) has a write-up of each one,
+dead ends included, and the [devlog](docs/devlog.md) has the working notes.
 
 ## Quickstart
 
@@ -269,14 +254,16 @@ scripts/               lifecycle and verification scripts
 k8s/                   standalone M0/M1 acceptance-test manifests (GPU, CUDA, bare vLLM)
 docs/                  architecture, ADRs, threat model, SLO, runbook, cost, postmortems
 docs/evidence/         raw transcripts proving each milestone's claims, M3 through M5
-documentation/         a Word document per milestone — what was built and why
+documentation/         the project overview (PDF) and an engineering document per milestone
 tests/                 load tests, alert-rule tests, admission-policy tests, Argo CD project checks
 ```
 
 ## Documentation
 
+- [`documentation/Palisade-Overview.pdf`](documentation/Palisade-Overview.pdf) — the whole project in one document; start here
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system diagrams, sync-wave ordering, trust boundaries
 - [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) — STRIDE mapped to real controls, and what's explicitly out of scope
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability
 - [`docs/SLO.md`](docs/SLO.md) — the SLIs/targets this platform is actually measured against
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — one entry per alert that actually exists, plus one failure no alert can see
 - [`docs/COST.md`](docs/COST.md) — real cloud GPU pricing vs. real hosted-API pricing, worked out honestly

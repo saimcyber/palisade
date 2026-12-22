@@ -30,11 +30,11 @@ repeatedly on this hardware.
 ## Measured throughput, this hardware
 
 From the real saturation run against the actual RTX 3050
-(`docs/evidence/m5/01-saturation-real-gpu.txt`): 22 requests actually
+(`docs/evidence/m5/01-saturation-real-gpu.txt`): 44 requests actually
 served under load, each a 16-token completion, over a 45-second window
 in which the gateway was simultaneously shedding and rate-limiting the
-rest of a 30-VU flood. That's **≈352 completion tokens generated in
-45s ≈ 7.8 tokens/sec, aggregate, under contention** - a conservative
+rest of a 30-VU flood. That's **≈704 completion tokens generated in
+45s ≈ 15.6 tokens/sec, aggregate, under contention** - a conservative
 figure, not a clean best-case number, since it includes connection
 overhead and the gateway's own per-request work (budget reservation,
 cache lookup) competing for the same CPU as everything else running on
@@ -58,12 +58,12 @@ Cost per output token is the fair comparison, not cost per hour -
 rental is time-priced, the hosted API is token-priced, so the only
 honest way to compare them is to convert both to the same unit.
 
-- **Self-hosted, measured**: $1.006/hr ÷ (7.8 tokens/sec × 3,600) ≈
-  $1.006 ÷ 28,080 tokens ≈ **$35.82 per 1M output tokens**.
+- **Self-hosted, measured**: $1.006/hr ÷ (15.6 tokens/sec × 3,600) ≈
+  $1.006 ÷ 56,160 tokens ≈ **$17.91 per 1M output tokens**.
 - **Hosted (`gpt-4o-mini`)**: **$0.60 per 1M output tokens**.
 
 **At this measured, contended throughput, self-hosting this model costs
-roughly 60x more per token than the hosted API** - not a close call,
+roughly 30x more per token than the hosted API** - not a close call,
 and not the direction a first guess might expect.
 
 **The honest conclusion:** self-hosting a model this small does not
@@ -75,7 +75,7 @@ chain, policy enforcement at admission, zero egress from the model
 server, and full visibility into exactly what's running and why. A
 hosted API gives none of that by default; what it does give, at this
 project's measured throughput, is a dramatically cheaper token. The
-60x gap is itself bounded by this specific hardware's VRAM ceiling
+30x gap is itself bounded by this specific hardware's VRAM ceiling
 (ADR 0002) and the measured run's heavy contention, not by anything
 fundamental to self-hosting as a strategy - a properly provisioned,
 uncontended GPU serving a larger model to real concurrent traffic is a

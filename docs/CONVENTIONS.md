@@ -1,9 +1,8 @@
 # Working notes
 
-How I work on Palisade, and the conventions I've settled on as I go. This is a
-personal learning project — I'm building it to get hands-on with platform
-engineering, Kubernetes and LLM infrastructure, so these notes are as much for
-future-me as anyone else.
+How I work on Palisade, and the conventions I settled on along the way. They
+record what the code alone can't tell you: the machine's constraints, the
+workarounds that turned out to be necessary, and the rules every change follows.
 
 ## My setup
 

@@ -111,5 +111,5 @@ in its pinned image.
   downloads match a known-good checksum; it has no opinion on how that
   checksum's own weights were produced.
 - **Side-channel attacks on the GPU** (timing, power analysis) -
-  genuinely out of scope for a portfolio project on shared consumer
+  genuinely out of scope for a single-owner project on shared consumer
   hardware.

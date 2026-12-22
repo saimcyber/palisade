@@ -32,7 +32,7 @@ def cover(D):
 
     D.spacer(12)
     D.p("PROJECT PLAN", size=9.5, bold=True, color=SLATE, after=2)
-    D.p("Portfolio project for DevOps / DevSecOps Engineer roles at AI companies",
+    D.p("A platform engineering and DevSecOps project",
         size=10, color=SLATE, after=12)
 
     D.table(
@@ -40,7 +40,7 @@ def cover(D):
         [
             ["Project", "**Palisade**"],
             ["Repository", "https://github.com/saimcyber/palisade (public)"],
-            ["Target roles", "DevOps Engineer / DevSecOps Engineer / Platform Engineer / SRE at AI companies"],
+            ["Disciplines", "Platform engineering, DevSecOps, site reliability and LLM infrastructure"],
             ["Structure", "Six milestones, **M0-M5**, each finished when its acceptance test passes"],
             ["Cloud budget", "**$0.** Free-tier services only. No billable compute is ever provisioned."],
             ["Hardware", "NVIDIA RTX 3050 Laptop (4 GB VRAM), 16 GB RAM, Windows 11 + WSL2 Ubuntu 24.04"],
@@ -64,15 +64,15 @@ def context(D):
     D.h1("1. Context and Goal")
 
     D.h2("1.1  What this is for")
-    D.p("One flagship project to put in front of AI companies when applying for DevOps and "
-        "DevSecOps roles. Every decision is judged against a single question: **does this make the "
-        "project more convincing to a hiring manager, and can it be defended in an interview?**")
+    D.p("One project that builds the layer an AI company runs *around* its models. Every decision is "
+        "judged against a single question: **would this hold up in a real production platform, and "
+        "is the reasoning written down?**")
 
     D.h2("1.2  Why not the usual MLOps pipeline")
-    D.p("The standard portfolio project for this role is: train a small scikit-learn model, wrap it "
+    D.p("The usual MLOps exercise is: train a small scikit-learn model, wrap it "
         "in FastAPI, containerise it, deploy to managed Kubernetes, add Prometheus and Grafana. It "
-        "is a reasonable exercise, but **thousands of candidates have submitted a near-identical "
-        "version of it**, and it does not describe the work an AI company actually needs done.")
+        "is a reasonable exercise, but **it stops before the hard part**: it does not describe "
+        "the work an AI company actually needs done.")
     D.p("Palisade is built around the problems that genuinely consume a DevOps engineer's week at an "
         "AI company:")
 
@@ -89,7 +89,7 @@ def context(D):
              "dashboard"],
             ["**Model weights are an untrusted binary** downloaded from the internet and executed "
              "with GPU access.",
-             "Checksum and signature verification in an init container - the model does not load if "
+             "Checksum and signature verification before the server starts - the model does not load if "
              "it does not match"],
             ["**Prompts are a new, unfiltered attack surface** no traditional web firewall "
              "understands.",
@@ -105,8 +105,8 @@ def context(D):
         widths=[3.3, 3.3],
     )
 
-    D.h2("1.3  The sentence this is all for")
-    D.callout("For the CV",
+    D.h2("1.3  The project in one sentence")
+    D.callout("In one sentence",
               "Built and operated a self-hosted LLM inference platform on Kubernetes with a signed, "
               "SBOM-attested supply chain, Kyverno admission policy, GitOps delivery via Argo CD, "
               "per-tenant token budgeting and cost attribution, and SLO-backed observability - "
@@ -204,7 +204,7 @@ def how_it_works(D):
         add_rich(bb, b, size=10.2)
 
     D.h2("2.4  What happens when someone attacks it")
-    D.p("This table is what separates a DevSecOps portfolio from a DevOps one. Each row is a real "
+    D.p("Each row is a real "
         "attack, the specific control that stops it, and where it can be *seen* being stopped.")
     D.table(
         ["Attack", "What stops it", "Where you see it"],
@@ -288,7 +288,7 @@ def architecture(D):
    GRAFANA     -> 4 dashboards:  SLO . GPU & Model . Cost & Tenancy . Security
 """, size=7.4)
 
-    D.h2("3.1  Two decisions worth defending")
+    D.h2("3.1  Two decisions that shape everything else")
     D.p("**The gateway is the product; the model is a swappable backend.** The model is sized to a "
         "laptop GPU and that is deliberately uninteresting. Every capability with commercial value - "
         "auth, budgets, caching, guardrails, audit, observability - lives in the platform layer and "
@@ -309,8 +309,8 @@ def stack(D):
              "The production standard at AI companies; Ollama is a developer tool. Its "
              "OpenAI-compatible API is what makes the gateway a drop-in replacement."],
             ["Gateway", "**FastAPI** + Redis",
-             "Writing it rather than configuring LiteLLM is the point - it is the file an "
-             "interviewer will actually open."],
+             "Writing it rather than configuring LiteLLM is the point - budgets and "
+             "policy are the part that has to be understood completely."],
             ["Cluster", "**k3d** (k3s in Docker)",
              "Fits the RAM budget, creates and destroys in one command, and is a genuine conformant "
              "Kubernetes API."],
@@ -318,8 +318,8 @@ def stack(D):
              "AWS (S3, IAM, OIDC) plus in-cluster add-ons through the Helm provider. One tool, one "
              "state model, one review process."],
             ["Delivery", "**Argo CD**",
-             "Among the most requested skills on DevOps job descriptions, and it makes 'Git is the "
-             "only path to production' literally true."],
+             "It makes 'Git is the only path to production' literally true, and shows each "
+             "application's health in one place."],
             ["Policy", "**Kyverno**",
              "Policies in YAML rather than learning Rego, and `verifyImages` produces the best live "
              "demonstration in the project."],
@@ -342,8 +342,8 @@ def stack(D):
     )
 
     D.h2("4.1  Deliberately excluded")
-    D.p("The reason for each exclusion is recorded here. **Knowing what not to build is a senior "
-        "signal**, and these are exactly the items a reviewer will otherwise ask about.")
+    D.p("The reason for each exclusion is recorded here. **What a platform leaves "
+        "out needs a reason too**, and these are the items a reader is most likely to ask about.")
     D.table(
         ["Excluded", "Reason"],
         [
@@ -354,11 +354,11 @@ def stack(D):
              "SOPS covers the requirement at a fraction of the resource cost and keeps secrets "
              "inside the GitOps model rather than beside it."],
             ["Managed Kubernetes (EKS / GKE / AKS)",
-             "Roughly $75 a month for the control plane alone, and it adds no new skill to the "
-             "narrative. The cost model is documented instead."],
+             "Roughly $75 a month for the control plane alone, and nothing here needs it."
+             " The cost model is documented instead."],
             ["Vector database / RAG",
-             "An application concern, not a platform concern. It would dilute the DevOps story the "
-             "project exists to tell."],
+             "An application concern, not a platform concern. The platform serves a model; "
+             "what is built on top is up to its callers."],
             ["A custom Kubernetes operator",
              "Significant work for a capability Helm plus Argo CD already covers here."],
             ["Multi-cloud or multi-region",
@@ -475,12 +475,11 @@ def milestones(D):
         "hits its budget ceiling and receives `429` while the other is unaffected.")
 
     # ---------------- M5
-    D.h2("M5 - Resilience, proof and storytelling   (COMPLETE)")
+    D.h2("M5 - Resilience and proof   (COMPLETE)")
     D.callout("Do not skip this milestone",
-              "M0-M4 build the system. **M5 is what actually gets you hired.** Many repositories "
-              "contain similar infrastructure; almost none contain a threat model, an SLO backed by "
-              "real load-test numbers, and a blameless post-mortem. The infrastructure gets you "
-              "shortlisted; the writing gets you the offer.", "danger")
+              "M0-M4 build the system. **M5 is what proves it.** Until it has been "
+              "loaded, broken and written up, a platform only looks finished: it needs a threat "
+              "model, an SLO backed by real load-test numbers, and a blameless post-mortem.", "danger")
     D.bullet("k6 load test ramping to saturation, run in CI")
     D.bullet("**Chaos day** - break it deliberately and take notes: kill vLLM mid-stream, exhaust VRAM, blackhole Redis, deploy a bad image")
     D.bullet("`README.md`: architecture diagram, quickstart, screenshots, and the admission-denial recording above the fold")
@@ -513,8 +512,8 @@ def risks(D):
              "retention, and running observability only when working on it."],
             ["VRAM too small for the chosen model",
              "Medium",
-             "Start at 0.5B in fp16; move to a 4-bit quantisation if a larger model is wanted. Model "
-             "size is irrelevant to the DevOps narrative - saying so is itself a good answer."],
+             "Start at 0.5B in fp16; move to a 4-bit quantisation if a larger model is wanted. The "
+             "platform's controls do not depend on model size."],
             ["Disk exhaustion",
              "Medium",
              "Already hit once. Everything large lives on the working drive; the system drive is "
@@ -594,7 +593,7 @@ def cost(D):
               "Terraform provision compute - **no EC2, no EKS, no NAT gateway, no load balancer.** "
               "Those four are what generate surprise bills. Storage and identity do not.", "warn")
 
-    D.h2("8.1  The cost model to be able to quote")
+    D.h2("8.1  The cost model")
     D.p("`docs/COST.md` should answer the question an AI company is genuinely wrestling with: **at "
         "what point does self-hosting beat paying per token?**")
     D.bullet("A hosted API has near-zero fixed cost and a linear per-token price. It wins at low and spiky volume.")
@@ -605,8 +604,8 @@ def cost(D):
 
 def outcome(D):
     D.h1("9. How It Turned Out")
-    D.p("All six milestones passed. The plan above is kept as it was written, so where the build "
-        "went another way, this table is the correction. Each change is explained in the milestone "
+    D.p("All six milestones passed. The plan above keeps its original technical choices, so "
+        "where the build went another way, this table is the correction. Each change is explained in the milestone "
         "document and the decision record named here.")
     D.table(
         ["The plan said", "What was built", "Recorded in"],

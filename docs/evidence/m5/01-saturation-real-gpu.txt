@@ -15,7 +15,8 @@ correct, fast answer: either served, or deliberately refused with a
 readable reason. That is the actual acceptance claim this test proves,
 and it's a stronger one than "load shedding activates" in isolation.
 
-Real latency numbers, from the 22 requests that were actually served
+Real latency numbers, from the 44 requests that were actually served
+(20,113 total less 20,069 refused; 44 + 76 shed = 120, tenant-a's limit)
 (http_req_duration{expected_response:true}): avg 541.59ms, p95
 626.14ms, max 671.99ms, for a 16-token completion on Qwen3-0.6B. These
 numbers back docs/SLO.md.

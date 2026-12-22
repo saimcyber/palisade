@@ -1,6 +1,10 @@
 # Documentation
 
-One write-up per milestone, recording how I built that part of Palisade: what I
+**Start with [`Palisade-Overview.pdf`](Palisade-Overview.pdf):** the whole project in
+one short document, covering what it does, how it works, what was measured and
+what its limits are.
+
+The rest is one write-up per milestone, recording how I built that part of Palisade: what I
 did, what went wrong, where I deviated from the plan, the limitations of the
 result, and why I picked each tool over its alternatives.
 
@@ -48,6 +52,7 @@ hand-patching a Word file.
 cd documentation/_build
 pip install python-docx          # once
 python build.py m0               # -> ../M0-Foundations.docx
+python build.py overview         # -> ../Palisade-Overview.docx
 python build.py --all            # every milestone with a content module
 ```
 
@@ -56,7 +61,11 @@ python build.py --all            # every milestone with a content module
 | `docx_kit.py` | Shared styling. Changing it restyles every document at once. |
 | `build.py` | Milestone → filename mapping and section ordering. |
 | `m0.py`, `m1.py`, … | The content of one milestone each. |
+| `overview.py` | The content of the project overview. |
 | `plan.py` | The content of the project plan. |
+
+The overview is also committed as a PDF, exported from the `.docx` with Word, because
+GitHub shows PDFs in the browser.
 
 > The `.docx` files are committed deliberately. They are a deliverable of the project, not
 > a build artefact, and should be readable straight from the repository.

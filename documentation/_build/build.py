@@ -22,6 +22,7 @@ from docx_kit import Doc  # noqa: E402
 
 # milestone key -> (module, output filename, footer label)
 MILESTONES = {
+    "overview": ("overview", "Palisade-Overview.docx", "Palisade - Project Overview"),
     "plan": ("plan", "Palisade - Project Plan.docx", "Palisade - Project Plan"),
     "m0": ("m0", "M0-Foundations.docx", "Palisade Engineering Log - M0 Foundations"),
     "m1": ("m1", "M1-Inference-Service.docx", "Palisade Engineering Log - M1 Inference Service"),
@@ -78,6 +79,12 @@ def build(key):
     cp.author = "Saim Zaib"
     cp.subject = "Palisade - a secure, self-hosted LLM inference platform"
     cp.keywords = "DevOps, DevSecOps, Kubernetes, GPU, engineering log"
+    cp.comments = ""
+    # python-docx's template carries its own creation date; drop it rather
+    # than publish a wrong one.
+    for el in list(cp._element):
+        if el.tag.endswith(("}created", "}modified")):
+            cp._element.remove(el)
 
     out = os.path.join(OUT_DIR, out_name)
     D.save(out)

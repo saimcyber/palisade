@@ -20,7 +20,7 @@ are deliberate stopping points, not things left undone.
 
 | Item | Why it matters | Why not now |
 | --- | --- | --- |
-| **Alertmanager with a real receiver** | The alert rules fire into Prometheus and are tested with `promtool`, but nothing notifies anyone (ADR 0023). | A receiver needs a destination (Slack, email, PagerDuty) that a public portfolio repo shouldn't hard-code. The rules are the part being demonstrated. |
+| **Alertmanager with a real receiver** | The alert rules fire into Prometheus and are tested with `promtool`, but nothing notifies anyone (ADR 0023). | A receiver needs a destination (Slack, email, PagerDuty) that a public repository shouldn't hard-code. The rules are the part being demonstrated. |
 | **More than one gateway replica** | One replica is a single point of failure for the API. | It also needs Redis to stop being a single point of failure, and the 4 GB GPU is the real ceiling either way (ADR 0005). |
 | **Native Linux GPU path end to end** | `cluster-up.sh` already branches to the NVIDIA device plugin on native Linux, but it has only ever run on WSL2. | No native Linux GPU machine to test on. |
 

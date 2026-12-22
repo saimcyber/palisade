@@ -170,7 +170,12 @@ class Doc:
             st.paragraph_format.keep_with_next = True
 
     # -- structural --
-    def h1(self, t, page_break=True):
+    def h1(self, t, page_break=None):
+        # Only the first chapter starts a new page, after the cover. Breaking
+        # before every chapter left pages holding a line or two.
+        if page_break is None:
+            page_break = not getattr(self, "_started", False)
+        self._started = True
         # The break belongs to the heading, not to a paragraph of its own: on a
         # full page that extra paragraph spilled over and left a blank page. The
         # empty paragraph a table or callout leaves behind is shrunk likewise.
@@ -222,6 +227,7 @@ class Doc:
         par.paragraph_format.space_after = Pt(9)
         par.paragraph_format.left_indent = Inches(0.08)
         par.paragraph_format.line_spacing = 1.0
+        par.paragraph_format.keep_together = True
         shade_par(par, F_CODE)
         r = par.add_run(text)
         r.font.name = MONO_FONT
@@ -240,6 +246,7 @@ class Doc:
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
         c = t.rows[0].cells[0]
         c.width = Inches(6.6)
+        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         shade_cell(c, fill)
         left_accent(c, accent)
         c.text = ""
@@ -255,6 +262,10 @@ class Doc:
         return t
 
     def table(self, headers, rows, widths=None, header_fill=F_HDR, zebra=True, size=9.5):
+        # A line that introduces the table stays with it.
+        prev = self.d.paragraphs[-1] if self.d.paragraphs else None
+        if prev is not None and prev.text and prev._p.getnext() is self.d.element.body.sectPr:
+            keep_with_next(prev)
         t = self.d.add_table(rows=1, cols=len(headers))
         t.style = "Table Grid"
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -284,6 +295,11 @@ class Doc:
         # A row moves to the next page whole rather than splitting across two.
         for row in t.rows:
             row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        # No single row is left behind at the bottom of a page or carried over alone.
+        for row in {1, len(t.rows) - 2}:
+            if 0 < row < len(t.rows) - 1:
+                for c in t.rows[row].cells:
+                    keep_with_next(c.paragraphs[0])
         if widths:
             set_col_widths(t, widths)
         self.d.add_paragraph().paragraph_format.space_after = Pt(3)

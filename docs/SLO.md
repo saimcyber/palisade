@@ -45,7 +45,7 @@ are different, so the budget is stated differently:
 
 The saturation test was built to isolate load shedding specifically.
 Run for real against the actual tenant configuration, it mostly
-exercised the **rate limiter** instead - 20,037 of 20,113 rejections
+exercised the **rate limiter** instead - 19,993 of 20,069 rejections
 were `429`, not `503`, because 30 VUs flooding a tenant whose
 configured limit is 120 req/min trips the rate limiter almost
 immediately, long before the in-flight ceiling of 8 concurrent upstream

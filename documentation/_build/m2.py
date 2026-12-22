@@ -641,8 +641,8 @@ def explain(D):
          "`userIdentity.principalId` GitHub presented, which is the ground truth - far more reliable than "
          "guessing from documentation that might describe an older default."),
         ("Why didn't you just grant broad S3 permissions from the start and skip two of the six bugs?",
-         "Because the point of scoping IAM tightly is that the tight version is the one worth explaining "
-         "in an interview, not the broad one. Discovering the real minimum through actual failures, then "
+         "Because the point of scoping IAM tightly is that the tight version is the one that limits "
+         "the damage if the role is misused, not the broad one. Discovering the real minimum through actual failures, then "
          "documenting exactly why each permission is there, is a stronger and more honest story than "
          "guessing generously and never finding out what was actually load-bearing."),
         ("The Trivy gate failed once on a real finding. Why is that in the document as a good thing?",

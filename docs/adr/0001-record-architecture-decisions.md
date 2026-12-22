@@ -5,8 +5,8 @@
 ## Context
 
 Palisade exists to demonstrate engineering judgement, not only working
-infrastructure. The reasoning behind a choice is the part an interviewer
-probes, and it is exactly the part that is lost if it lives only in my head.
+infrastructure. The reasoning behind a choice is what a later reader
+needs, and it is exactly the part that is lost if it lives only in my head.
 
 ## Decision
 

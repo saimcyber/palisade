@@ -16,7 +16,12 @@
 # =============================================================================
 set -euo pipefail
 
-DEST="${DOCS_EXPORT_DIR:-/mnt/e/PROJECTS/AIstartupDevOpsEng/documentation}"
+DEST="${DOCS_EXPORT_DIR:-}"
+if [ -z "$DEST" ]; then
+  echo "Set DOCS_EXPORT_DIR to the folder to copy into, for example:" >&2
+  echo "  DOCS_EXPORT_DIR=/mnt/c/Users/<you>/Documents/palisade make docs-export" >&2
+  exit 1
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/documentation"
 
@@ -33,7 +38,7 @@ printf '\n%b==>%b Exporting to %s\n' "$CYA" "$RST" "$DEST"
 count=0
 shopt -s nullglob
 locked=0
-for f in "$SRC"/*.docx; do
+for f in "$SRC"/*.docx "$SRC"/*.pdf; do
   base="$(basename "$f")"
   # A destination file open in Word is locked by Windows and cannot be
   # replaced. Report that clearly rather than failing the whole target.
@@ -52,7 +57,7 @@ shopt -u nullglob
 # Only a genuine absence of source documents is an error. Files skipped
 # because the destination was locked are a warning, not a failure.
 if [ "$count" = "0" ] && [ "${locked:-0}" = "0" ]; then
-  printf '  %bnote%b no .docx found in %s - build one first: cd documentation/_build && python build.py m0\n' "$YEL" "$RST" "$SRC"
+  printf '  %bnote%b no documents found in %s - build one first: cd documentation/_build && python build.py m0\n' "$YEL" "$RST" "$SRC"
   exit 1
 fi
 
@@ -62,14 +67,14 @@ Palisade - exported milestone documentation
 ===========================================
 
 These files are EXPORTS. The source of truth is the git repository at
-~/palisade inside WSL2 (\\\\wsl\$\\Ubuntu-24.04\\home\\saim\\palisade).
+$ROOT
 
 Do not edit these files - they are overwritten by 'make docs-export'.
 To change a document, edit documentation/_build/m<N>.py and rebuild:
 
     cd ~/palisade/documentation/_build
     python build.py m<N>
-    cd ~/palisade && make docs-export
+    cd ~/palisade && DOCS_EXPORT_DIR=<this folder> make docs-export
 
 EOF
 

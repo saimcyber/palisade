@@ -108,7 +108,7 @@ tunnel-down: ## Stop the public tunnel
 
 # --- documentation -----------------------------------------------------------
 
-docs-export: ## Copy the milestone .docx files out to the Windows drive
+docs-export: ## Copy the documents to the folder named by DOCS_EXPORT_DIR
 	@bash scripts/export-docs.sh
 
 # --- verification ------------------------------------------------------------

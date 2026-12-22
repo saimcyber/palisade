@@ -25,6 +25,9 @@ def dual(D, plain, technical):
         r.bold = True; r.font.size = Pt(7.8); r.font.name = BODY_FONT
         r.font.color.rgb = TEAL if row == 0 else SLATE
         p2 = txt.paragraphs[0]; no_space(p2, 3, 3)
+        t.rows[row]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        if row == 0:
+            keep_with_next(p); keep_with_next(p2)
         add_rich(p2, body, size=10)
     set_col_widths(t, [1.25, 5.35])
     D.d.add_paragraph().paragraph_format.space_after = Pt(4)
@@ -221,7 +224,7 @@ def decisions(D):
              "GPU passthrough is supported."],
             ["Windows tooling directly",
              "Rejected. Most tools have Windows builds, but shell scripting, Makefiles and file permissions "
-             "become a constant source of friction - and the portfolio value of 'I did this on Linux' is lost."],
+             "become a constant source of friction - and the result would no longer resemble a real Linux deployment."],
             ["A conventional VM (VirtualBox / Hyper-V)",
              "Rejected. Heavier on a 16 GB machine, and GPU passthrough into a conventional VM is far harder "
              "than WSL2's built-in support."],
@@ -679,8 +682,8 @@ def deviations(D):
              "of the process, not an afterthought."],
             ["4", "k3s v1.31.5, CUDA 12.4, Helm 3",
              "k3s v1.36.4, CUDA 12.8, Helm 4.2.4",
-             "Current versions. A portfolio project running two-year-old components invites an awkward "
-             "question in an interview."],
+             "Current versions. Two-year-old components would mean starting out with "
+             "known, already-fixed defects."],
             ["5", "Nothing about existing machine state",
              "Audited Docker's contents; deleted only what was approved",
              "The machine held an active Supabase project with live database volumes. Destroying it would "
@@ -703,16 +706,16 @@ def deviations(D):
 
     D.callout("A deviation worth more than the original plan",
               "Deviation 2 turned a routine 'install the standard plugin' step into a genuine investigation "
-              "with a written ADR. **When an interviewer asks about a hard problem you solved, this is the "
-              "answer** - and it only exists because the environment refused to cooperate. Do not smooth "
-              "these out of the record.", "ok")
+              "with a written ADR. **It is the most useful engineering in this milestone** - and "
+              "it only exists because the environment refused to cooperate, which is why deviations are "
+              "kept in the record.", "ok")
 
 
 # =============================================================================
 def tool_choices(D):
     D.h1("9. Tool Choices - What Was Picked and What Was Rejected")
-    D.p("In an interview the reasoning matters more than the selection. Each row is a decision you should be "
-        "able to defend in two sentences.")
+    D.p("The reasoning matters more than the selection. Each row records what was rejected as well as "
+        "what was chosen.")
 
     D.table(
         ["Decision", "Chosen", "Rejected, and why"],
@@ -741,7 +744,7 @@ def tool_choices(D):
              "files readable and reviewable in Git."],
             ["Task runner", "**Make**",
              "**Shell scripts alone** - no discoverability. **Taskfile / just** - nicer, but Make is present "
-             "everywhere and is what a reviewer expects to find."],
+             "everywhere and needs no installation."],
             ["Version strategy", "**Exact pins, verified upstream**",
              "**`latest` tags** - not reproducible; the setup changes underneath you. **Distribution "
              "packages** - usually years out of date."],

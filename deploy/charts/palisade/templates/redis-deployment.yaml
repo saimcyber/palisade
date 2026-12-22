@@ -12,7 +12,7 @@
 # rescheduling the Pod actually reloads recent state. Only a real Pod
 # reschedule (node drain, eviction, `kubectl delete pod`) gets a
 # genuinely empty /data. Both are acceptable cold-starts for a
-# portfolio-scale platform; the point of this file is that neither case
+# single-node platform; the point of this file is that neither case
 # needs a PVC, not that every restart is stateless.
 #
 # sync-wave 0, same as model-verify (ADR 0020 app-of-apps ordering still

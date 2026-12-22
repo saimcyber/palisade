@@ -430,7 +430,7 @@ def limitations(D):
              "deletion) gets a genuinely empty store; a container restarting in place within the same Pod "
              "does not, since the stock image's own periodic snapshot plus the surviving emptyDir reload "
              "recent state - confirmed live in M5's chaos testing. Acceptable either way for a "
-             "portfolio-scale platform; would need a PVC (and the sync-wave care ADR 0017 already paid "
+             "single-node platform; would need a PVC (and the sync-wave care ADR 0017 already paid "
              "for vLLM's cache) to make the state survive both"],
             ["The prompt guard is keyword/regex-based", "Catches the textbook injection phrasing and "
              "nothing subtler - defence in depth, one layer among several, not a claim that prompt "
@@ -539,7 +539,7 @@ def glossary_and_next(D):
     )
     D.spacer(4)
     D.callout("Where M5 goes",
-              "**M5 - Resilience, proof and storytelling.** A load test to saturation, a deliberate chaos "
-              "day, and the write-up that turns a working system into a case for hiring the person who "
-              "built it: the threat model, the SLO backed by real numbers, the runbook, the postmortem.",
+              "**M5 - Resilience and proof.** A load test to saturation, a deliberate chaos "
+              "day, and the documents that let someone else judge and operate "
+              "the system: the threat model, the SLO backed by real numbers, the runbook, the postmortem.",
               "ok")

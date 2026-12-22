@@ -61,7 +61,7 @@ cost-attribution dashboard this exists to feed actively misleading.
   it, since `auth.py` only depends on `app.state.tenants` being a mapping.
 - A tenant revoked by editing `PALISADE_TENANTS` and redeploying takes
   effect on the next pod restart, not instantly - an acceptable latency for
-  a portfolio-scale platform, and one Argo CD's own rollout already governs.
+  a single-node platform, and one Argo CD's own rollout already governs.
 - Losing Redis loses rate-limit and budget state (not tenant identity) -
   `/readyz` checks Redis reachability for exactly this reason, so a lost
   Redis takes the gateway out of rotation rather than silently serving with

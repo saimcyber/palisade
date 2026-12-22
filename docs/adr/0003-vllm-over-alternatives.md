@@ -5,9 +5,9 @@
 ## Context
 
 M1 needs a model server that exposes an OpenAI-compatible API, runs on a
-single consumer GPU with 4 GB of VRAM, and is worth having on a DevOps
-portfolio - something a hiring manager at an AI company will recognise as
-the real production tool, not a toy. The realistic options were vLLM,
+single consumer GPU with 4 GB of VRAM, and is the kind of server a real
+production LLM stack runs, so that what is built around it carries over to
+larger hardware. The realistic options were vLLM,
 Ollama, llama.cpp (server mode), and Hugging Face TGI.
 
 ## Decision

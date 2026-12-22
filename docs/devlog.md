@@ -164,8 +164,8 @@ Notes are in `docs/CONVENTIONS.md`; the full write-up is
 ## reframed the plan around milestones
 
 Rewrote the project plan so it's organised purely by milestone goal +
-acceptance test, instead of by any kind of schedule. This is a side project
-around a degree; I'd rather gate each milestone on "the test passes" than
+acceptance test, instead of by any kind of schedule. This is a solo
+project; I'd rather gate each milestone on "the test passes" than
 pretend I know how long anything takes. Also fixed every shellcheck finding and
 turned on the pre-commit hooks (gitleaks, detect-private-key, yaml/json checks).
 
