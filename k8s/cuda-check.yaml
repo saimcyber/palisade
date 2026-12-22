@@ -34,7 +34,9 @@ spec:
       runtimeClassName: nvidia
       containers:
         - name: cuda-check
-          image: palisade/cuda-check:latest
+          # Tagged with the CUDA version it is built on: the admission policy
+          # refuses :latest in every namespace, this one included.
+          image: palisade/cuda-check:12.8.1
           imagePullPolicy: IfNotPresent
           resources:
             requests:

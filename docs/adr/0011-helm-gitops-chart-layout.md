@@ -34,6 +34,10 @@ are M0/M1's own acceptance-test manifests (`make gpu-check`,
 still works independent of anything Helm or Argo CD add on top. Deleting
 them would remove a useful, narrower diagnostic for no benefit.
 
+(Later change: `k8s/cuda-check.yaml` had to swap its `:latest` tag for a
+version, because the admission policy from ADR 0013 applies to every
+namespace. The `manifests` workflow now checks `k8s/` against it.)
+
 ## Consequences
 
 - Exactly one release to reason about, one values file, one place resource

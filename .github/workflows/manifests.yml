@@ -11,7 +11,9 @@
 #   3. kyverno test tests/policy - the admission policies refuse each known
 #      bad pod shape (the init-container bypass included) and admit a good one
 #   4. kyverno apply - the chart and the observability stack pass the very
-#      policies that will judge them at admission
+#      policies that will judge them at admission; so do the hand-applied
+#      jobs in k8s/, which `make gpu-check` and `make cuda-check` submit to
+#      the same cluster (cuda-check once used :latest and was refused)
 #   5. every Argo CD Application's source and destination is permitted by
 #      the AppProject it names (ADR 0030) - a mismatch is otherwise only
 #      found when Argo CD refuses to sync the live app
@@ -25,6 +27,7 @@ on:
   pull_request:
     paths:
       - "deploy/**"
+      - "k8s/**"
       - "tests/policy/**"
       - "tests/argocd/**"
       - ".github/workflows/manifests.yml"
@@ -32,6 +35,7 @@ on:
     branches: [main]
     paths:
       - "deploy/**"
+      - "k8s/**"
       - "tests/policy/**"
       - "tests/argocd/**"
       - ".github/workflows/manifests.yml"
@@ -93,11 +97,11 @@ jobs:
       - name: kyverno test - the policies refuse every known-bad pod shape
         run: kyverno test tests/policy --remove-color
 
-      - name: kyverno apply - the chart and observability stack pass their own policies
+      - name: kyverno apply - the chart, observability stack and k8s/ jobs pass our own policies
         run: |
           set -euo pipefail
           resources=(--resource "$RUNNER_TEMP/chart.yaml")
-          for f in deploy/observability/*.yaml; do resources+=(--resource "$f"); done
+          for f in deploy/observability/*.yaml k8s/*.yaml; do resources+=(--resource "$f"); done
           kyverno apply \
             deploy/policies/kyverno-disallow-latest-tag.yaml \
             deploy/policies/kyverno-pod-security-baseline.yaml \

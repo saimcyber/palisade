@@ -13,7 +13,8 @@ CLUSTER="${CLUSTER:-palisade}"
 CTX="k3d-${CLUSTER}"
 NS="${NS:-default}"
 JOB=cuda-check
-IMG=palisade/cuda-check:latest
+# Must match k8s/cuda-check.yaml. Not :latest - Kyverno refuses that tag.
+IMG=palisade/cuda-check:12.8.1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GREEN='\033[32m'; RED='\033[31m'; CYA='\033[36m'; RST='\033[0m'
 
