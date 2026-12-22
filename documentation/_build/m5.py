@@ -424,7 +424,8 @@ def deviations(D):
              "cluster", "Tunnelling the Ingress as it stood would have published `/metrics`; and public "
              "exposure as GitOps desired state would be on whenever the cluster runs (ADR 0026)"],
             ["A short demo video", "A scripted, self-checking `make demo` that performs every step the "
-             "video was meant to show, live; the video is a screen recording of one run", "A script can "
+             "video was meant to show, live; `docs/demo/palisade-demo.mp4` is typeset from the recorded output "
+             "and timings of one run, with a synthetic narrator", "A script can "
              "be re-run and fails loudly when something regresses - it found three bugs on its first run, "
              "which a one-off recording never would have"],
             ["(not in plan) a stale, empty `observability/` directory from M0's original scaffold",
@@ -913,6 +914,11 @@ def close_out_audit(D):
             ["Dependabot proposed Python 3.15, where three pinned packages do not build",
              "The gates refused it, as they should. Python is now held at 3.12 and still receives "
              "every new digest"],
+            ["`make cuda-check`, M1's acceptance test, could no longer run: its image was tagged "
+             "`:latest`, which the admission policy added in M3 refuses. CI judged only `deploy/`, so "
+             "nothing noticed",
+             "The image carries its CUDA version as the tag and the check passes on the live cluster. The "
+             "`manifests` workflow now runs `k8s/` through the same policies"],
         ],
         widths=[3.3, 3.3], size=9.0,
     )

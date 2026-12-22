@@ -632,5 +632,5 @@ def outcome(D):
         ],
         widths=[1.9, 3.5, 1.2],
     )
-    D.p("The demo video is the one deliverable not in the repository. `make demo` performs every "
-        "step it was meant to show, and checks each one.")
+    D.p("The demo video is `docs/demo/palisade-demo.mp4`, built from the recorded output of one "
+        "`make demo` run. The command itself performs every step the video shows, and checks each one.")

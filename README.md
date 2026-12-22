@@ -95,6 +95,16 @@ audited `400 invalid_request` ([ADR 0032](docs/adr/0032-request-validation-and-s
 
 ## See it run
 
+[![Watch the demo: the model server is deleted halfway through an answer](docs/demo/poster.jpg)](docs/demo/palisade-demo.mp4)
+
+A narrated walkthrough (synthetic voice, captions on screen): the model
+server is deleted mid-answer, a tenant runs out of budget, a validly signed
+image from the wrong workflow is refused, and the platform recovers by
+itself. It is typeset from the output and timings of
+[one recorded `make demo` run](docs/evidence/m5/13-demo-video-run.txt), with
+only the recovery wait sped up. The time to first token comes from
+[a separate measurement](docs/evidence/m5/12-close-out-ttft.txt).
+
 ```bash
 make demo          # the whole platform, live, with pass/fail checks (DEMO_CHAOS=0 skips the vLLM kill)
 make tunnel        # a public https URL for the capped demo tenant; make tunnel-down to stop it

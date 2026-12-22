@@ -17,6 +17,8 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=1024]
+        # The demo video is the one deliberate exception.
+        exclude: ^docs/demo/palisade-demo\.mp4$
       - id: detect-private-key
       - id: mixed-line-ending
         args: [--fix=lf]
