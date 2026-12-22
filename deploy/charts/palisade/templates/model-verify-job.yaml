@@ -9,9 +9,9 @@
 # Hooks are not part of Argo CD's diff, though. A change to only this Job
 # (e.g. a model-verify digest bump) leaves the app Synced, and no sync
 # runs until something else in the chart changes. That is deliberate:
-# the model bytes have not changed, so there is nothing to re-verify, and
-# forcing a sync would restart vLLM for nothing. The next real sync runs
-# the new verifier. To re-verify now: `argocd app sync palisade`.
+# the model bytes have not changed, so there is nothing to re-verify. The
+# next real sync runs the new verifier. To re-verify now, run
+# `argocd app sync palisade`, which leaves an unchanged vLLM running.
 #
 # sync-wave "0": after the PVC (wave -1, must be Bound to mount), before
 # vLLM's own Deployment (wave 1, which needs this to have exited 0 first).

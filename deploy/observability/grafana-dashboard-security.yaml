@@ -39,11 +39,11 @@ data:
             "legendFormat": "{{tenant}}"}]
         },
         {
-          "id": 4, "title": "Kyverno admission denials by rule",
+          "id": 4, "title": "Kyverno admission denials by rule (total)",
           "type": "timeseries",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
           "targets": [{"datasource": {"type": "prometheus", "uid": "prometheus"},
-            "expr": "sum(increase(kyverno_policy_results_total{rule_result=\"fail\"}[1h])) by (policy_name, rule_name)",
+            "expr": "sum(kyverno_policy_results_total{rule_result=\"fail\"}) by (policy_name, rule_name)",
             "legendFormat": "{{policy_name}}/{{rule_name}}"}]
         }
       ]
