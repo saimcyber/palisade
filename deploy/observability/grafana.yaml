@@ -75,9 +75,13 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 96Mi
-            limits:
               memory: 256Mi
+            # 256Mi was the limit until opening the four dashboards one after
+            # another got Grafana OOMKilled mid-load: panels read "No data"
+            # while Prometheus had every series. It sits near 256Mi at idle,
+            # so that is the request now, not the ceiling.
+            limits:
+              memory: 512Mi
           # Every dashboard/provisioning mount below uses subPath, which
           # means none of them live-update when their ConfigMap changes -
           # subPath mounts are a one-time bind at pod creation, not a
