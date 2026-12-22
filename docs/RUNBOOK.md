@@ -1,7 +1,7 @@
 # Runbook
 
-One entry per alert that actually exists (`deploy/observability/prometheus-config.yaml`).
-No speculative entries for alerts that don't exist yet - a runbook
+One entry per alert that actually exists (`deploy/observability/prometheus-config.yaml`),
+then one failure that has happened and that no alert can see. No speculative entries for alerts that don't exist yet - a runbook
 entry for an alert nobody wrote is a lie waiting to be found during an
 actual incident.
 
@@ -36,8 +36,17 @@ its Service and leaving the ingress to answer anonymously.
 
 **Likely fix:** If vLLM crashed, let it restart (`kubectl get pods -w`)
 and confirm `/readyz` recovers once it does. If Redis is unreachable,
-see `PalisadeTenantBudgetExhausted`'s Redis-specific checks below - the
-same connectivity problem triggers both.
+check the pod and ask it directly:
+```bash
+kubectl get pods -n palisade -l app.kubernetes.io/name=redis
+kubectl logs -n palisade deploy/redis --tail=20
+kubectl exec -n palisade deploy/redis -- redis-cli ping
+```
+`PONG` with the gateway still reporting `redis_unavailable` points at the path
+between them: the `redis` Service, or `networkpolicy-redis.yaml`. No answer
+means Redis itself is hung, and deleting the pod is safe. It resets every
+tenant's rate-limit and budget window, which ADR 0021 accepts, and nothing
+else is stored there but cached responses.
 
 ---
 
@@ -140,8 +149,10 @@ can false-positive on legitimate text that resembles the textbook
 injection phrasing).
 
 **First checks:**
-1. Check the Security dashboard's "prompt-guard blocks by reason" panel
-   for which tenant and how concentrated in time the spike is.
+1. Check the Security dashboard's prompt-guard panel for how concentrated
+   in time the spike is. The metric carries only a `reason`, so get the
+   tenant from the audit log:
+   `kubectl logs -n palisade deploy/palisade-gateway --since=15m | grep injection_suspected`.
 2. The gateway's audit log never contains prompt content (by design,
    ADR 0022/`tests/test_privacy.py`) - there is no way to inspect *what*
    was blocked from inside this project's own logging. If root-causing
@@ -183,7 +194,7 @@ message says over 1 GiB of the card is free, the card is not what ran
 out. Windows did. GPU memory a pod allocates through `/dev/dxg` is
 charged to the Windows-side `vmmemWSL` process, on top of the VM's own
 memory, and Windows refuses it once its commit limit is reached. The
-close-out audit hit this right after the 29 GB vLLM pull: the VM was
+close-out audit hit this right after the vLLM image pull (8.6 GB, about three times that unpacked): the VM was
 holding several GB of page cache, Windows had about 0.5 GB free, and
 vLLM failed 8 starts in a row with an unchanged config that had passed
 before.
@@ -257,7 +268,8 @@ showed the burn-rate rule could not see a gateway that wasn't there.
    refusals (Kyverno or Pod Security) and `kubectl logs --previous` for
    crashes.
 3. Pods healthy but still alerting: the scrape path. Check Prometheus'
-   Targets page (`make dashboards` forwards it). Prometheus scrapes the
+   Targets page: `kubectl port-forward -n monitoring svc/prometheus 9090:9090`,
+   then <http://localhost:9090/targets>. Prometheus scrapes the
    gateway Service on port 8080, which `networkpolicy-gateway.yaml`
    admits from any source. A change to that rule, or to the Service, is
    the first suspect.
@@ -266,6 +278,8 @@ showed the burn-rate rule could not see a gateway that wasn't there.
 above). Refused at admission, the refusal message names the policy, and
 the manifest is fixed in git rather than by hand. A network policy or
 Service change that broke the scrape is reverted the same way.
+
+---
 
 ## A merged sops-cmp digest isn't running
 

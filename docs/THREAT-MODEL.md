@@ -74,7 +74,7 @@ does not control.
 | --- | --- | --- |
 | A compromised container escapes to the node or escalates privilege | Two independent layers. Kyverno: non-root, numeric UID, `drop: [ALL]` capabilities, read-only root filesystem, memory limits, on every container *and init container* in `palisade`. Pod Security Admission `restricted` (v1.36) on both `palisade` and `monitoring`: no privileged containers, host namespaces, `hostPath`, privilege escalation, or unconfined seccomp, ephemeral containers included | ADR 0013, 0019, 0029 |
 | A compromised pod uses its service-account token against the Kubernetes API | No token is mounted (`automountServiceAccountToken: false`) in any pod that never calls the API - all of them except kube-state-metrics, whose role is read-only | close-out audit, `deploy/` |
-| An unsigned or tampered image is scheduled into the cluster | Signature verification at admission, now covering every first-party image including the gpu-exporter added in M4 | ADR 0018, `docs/evidence/m4/06-*` |
+| An unsigned or tampered image is scheduled into the cluster | Signature verification at admission for every first-party image in `palisade` and `monitoring`: gateway, model-verify and gpu-exporter. **Gap**: `sops-cmp` runs beside Argo CD in `argocd`, outside that policy's scope. It goes through the same scan-and-sign pipeline and is pinned by digest, but its signature is checked by whoever merges the bump, not by the cluster | ADR 0018, `docs/evidence/m4/06-*` |
 | A compromised pod uses the network to reach other services or the internet | Default-deny NetworkPolicy; vLLM has **zero** egress of any kind, confirmed with raw-IP/DNS/hostname probes and controls | ADR 0014, `docs/evidence/m3/04-networkpolicy-enforcement.txt` |
 | A compromised CI job or leaked token gains standing cloud access | GitHub OIDC-federated, short-lived AWS credentials - no long-lived access key exists to leak. The AWS integration is now an opt-in module, off by default: the account it ran against during M2 was decommissioned, and the CI jobs skip unless the repository's `AWS_ENABLED` variable is set | ADR 0009, ADR 0028 |
 
@@ -85,9 +85,12 @@ goes through the identical pipeline: build, Trivy HIGH/CRITICAL gate
 (`exit-code: 1`, no silent downgrade), SBOM via Syft, keyless cosign
 signature, SBOM attestation - all before the digest that reaches the
 cluster is chosen. The pushed digest itself is scanned again before it is
-signed, so the signature covers exactly what Trivy saw (ADR 0031). A tampered or re-pushed image without that exact
-chain is refused at admission, not just at build time - the distinction
-that makes this a supply-chain control rather than a CI nicety. vLLM's
+signed, so the signature covers exactly what Trivy saw (ADR 0031). For the three that
+run in `palisade` and `monitoring`, a tampered or re-pushed image without that
+exact chain is refused at admission, not just at build time - the distinction
+that makes this a supply-chain control rather than a CI nicety. `sops-cmp` is
+installed with Argo CD, before any policy exists, so its digest pin is what
+protects it. vLLM's
 own upstream image is the one named, accepted exception (trusted on its
 publisher's word, not a signature) - recorded honestly in M3's
 limitations rather than quietly exempted from this table. Since the

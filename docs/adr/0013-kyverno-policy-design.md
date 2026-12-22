@@ -21,7 +21,7 @@ as of the pinned Kyverno version. Chosen deliberately over the newer path,
 not out of not knowing about it - a documented, defensible trade-off, not
 an oversight.
 
-**Four policies, each scoped as narrowly as the thing it's actually
+**Three policies, each scoped as narrowly as the thing it's actually
 claiming to enforce:**
 
 1. `verify-palisade-image-signatures` - the money-shot policy. Keyless

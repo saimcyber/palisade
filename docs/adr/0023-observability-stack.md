@@ -1,6 +1,8 @@
 # 23. Observability stack: plain manifests, no Operator, no Alertmanager
 
-- **Status:** Accepted
+- **Status:** Accepted. The close-out audit later added alert rules (eight now,
+  not five) and raised Grafana's memory limit to 512Mi, so the stack's limits
+  total about 1.2 GiB rather than the "under 1 GiB" measured here.
 
 ## Context
 
@@ -67,7 +69,7 @@ fire and are visible in Prometheus's own `/alerts` page; wiring a receiver
 architecture change, whenever there's a real destination for it.
 
 **Decoupled from the core workload chain.** `palisade-observability`'s own
-sync-wave is `"2"` - strictly *after* `palisade` (wave 1) reports Healthy,
+sync-wave is `"3"` (its secret syncs first, at `"2"`) - strictly *after* `palisade` (wave 1) reports Healthy,
 never gating it. `palisade-secrets` (wave 0) and `palisade-policies`
 (wave -1) are allowed to block the gateway and vLLM from deploying because
 that coupling is the point (ADR 0020); a stalled Grafana image pull must

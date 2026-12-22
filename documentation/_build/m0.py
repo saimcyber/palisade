@@ -796,6 +796,8 @@ def limitations(D):
         ],
         widths=[1.5, 2.4, 2.7],
     )
+    D.callout("Changed since this milestone",
+              "The memory limit turned out better than feared. M4 measured the finished stack and it fits, so Argo CD, Prometheus, Grafana and the GPU workload do run together, and `up-lite` and `up-full` now do the same thing (ADR 0023). The model became Qwen3-0.6B in M1.", "note")
 
 
 # =============================================================================
@@ -814,7 +816,7 @@ def mistakes(D):
              "HTTP 200, before it is written into the script."],
             ["**Edited the wrong copy of a file.** I changed the README's GPU section in one working copy "
              "while a different checkout was the one being committed, so the edit looked like it had vanished.",
-             "A confusing hour; edit recovered",
+             "Some confusion; edit recovered",
              "Keep one working copy as the source of truth, and `grep` the committed file afterwards to "
              "confirm the change actually landed."],
             ["**Cleared a temp folder that had a working checkout under it.** Freeing space on C: by "
@@ -871,7 +873,7 @@ def explain(D):
          "Both said D:. The E: copy was orphaned."),
         ("Why copy 20 GB rather than move it?",
          "To keep a rollback. A move is faster but leaves nothing to fall back to if Docker fails to start "
-         "from the new location. Five extra minutes bought a guaranteed recovery path, and I only deleted "
+         "from the new location. The slower copy bought a guaranteed recovery path, and I only deleted "
          "the original after verifying the images, the volumes and an unrelated running stack had all "
          "survived."),
         ("Why is the repo inside WSL rather than on the Windows drive?",

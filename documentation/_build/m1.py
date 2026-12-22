@@ -578,6 +578,8 @@ def limitations(D):
         ],
         widths=[1.75, 2.35, 2.5],
     )
+    D.callout("Closed since this milestone",
+              "M4 added per-tenant rate limits, token budgets and named tenants. Only the counters went to Redis: who the tenants are stays in an encrypted Secret in git (ADR 0021). M5 added load shedding (ADR 0024).", "note")
 
 
 # =============================================================================

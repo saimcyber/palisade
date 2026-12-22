@@ -15,10 +15,10 @@ degrade by accident."** Every target below reflects that.
 | SLI | Target | Measured | Evidence |
 | --- | --- | --- | --- |
 | **Correctness rate**: fraction of requests that get either a correct answer or a deliberate, labelled rejection (never a bare `5xx`, never a hang) | 100% | **100%** - 0 genuine server errors across 20,113 requests under a 30-VU flood | `docs/evidence/m5/01-saturation-real-gpu.txt` |
-| **p95 latency, served request, light load** (1 req/s/tenant, ≤32 tokens) | < 2s | **1.73s** (p95), avg 674ms | `docs/evidence/m4/08-two-tenants-k6-run-post-rebuild.txt` |
-| **p95 latency, served request, under saturation** (30 VUs flooding, 16 tokens) | < 1s - admitted traffic should stay fast precisely *because* shedding keeps it from queueing | **626ms** (p95), max 672ms | `docs/evidence/m5/01-saturation-real-gpu.txt` |
-| **Tenant isolation**: one tenant exhausting its budget must not affect another's success rate | Unaffected tenant stays ≥ 99% success | **100%** (31/31, then 30/30) across two independent runs | `docs/evidence/m4/01-*`, `08-*` |
-| **Time to first token** (streaming) | Measured, not yet targeted - no live number existed before M5 | p50 ≈ sub-second on first real streaming test (see below) | `docs/evidence/m4/07-streaming-live.txt` |
+| **p95 latency, served request, light load** (1 req/s/tenant, ≤32 tokens) | < 2s | **1.73s** (p95), avg 674ms. Repeated at close-out: **1.39s** | `docs/evidence/m4/08-two-tenants-k6-run-post-rebuild.txt`, `docs/evidence/m5/12-close-out-load-tests.txt` |
+| **p95 latency, served request, under saturation** (30 VUs flooding, 16 tokens) | < 1s - admitted traffic should stay fast precisely *because* shedding keeps it from queueing | **626ms** (p95), max 672ms. Repeated at close-out: **888ms** | `docs/evidence/m5/01-saturation-real-gpu.txt`, `docs/evidence/m5/12-close-out-load-tests.txt` |
+| **Tenant isolation**: one tenant exhausting its budget must not affect another's success rate | Unaffected tenant stays ≥ 99% success | **100%** (30/30, then 31/31) across two independent runs | `docs/evidence/m4/01-*`, `08-*` |
+| **Time to first token** (streaming) | Measured, not targeted: one request at a time says nothing about a busy GPU | p50 **59ms**, p95 **85ms**, max 111ms over 40 streams | `docs/evidence/m5/12-close-out-ttft.txt`, `tests/load/ttft.py` |
 | **Admission correctness**: an unsigned/tampered image is refused, never silently admitted | 100% | **100%**, with a positive control (identical spec, differing only in signature) proving the rule isn't just failing closed on everything | `docs/evidence/m3/03-*`, `docs/evidence/m4/06-*` |
 
 ## Error budget

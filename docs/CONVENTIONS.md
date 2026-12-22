@@ -14,7 +14,8 @@ and cosign material from M2 onwards.
 
 Hardware: NVIDIA RTX 3050 Laptop (4 GB VRAM), 16 GB RAM, WSL2 capped at 10 GB.
 That cap covers the *whole* WSL VM — Ubuntu, the docker-desktop distro and k3d
-together — which is why the stack is split into `make up-lite` and `make up-full`.
+together. I expected to need two cluster profiles to live inside it; measured, the
+whole stack fits (ADR 0023), so `make up-lite` and `make up-full` are the same today.
 
 ## Entry points
 

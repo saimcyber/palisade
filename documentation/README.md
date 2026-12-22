@@ -21,6 +21,9 @@ whether or not Kubernetes is already familiar.
 | M4 — Platform & observability | [`M4-Platform-Observability.docx`](M4-Platform-Observability.docx) | Complete |
 | M5 — Resilience & proof | [`M5-Resilience-Proof.docx`](M5-Resilience-Proof.docx) | Complete |
 
+The plan they were built against, updated with how it turned out, is
+[`Palisade - Project Plan.docx`](Palisade%20-%20Project%20Plan.docx).
+
 ## Structure of each document
 
 1. What the milestone was for
@@ -53,6 +56,7 @@ python build.py --all            # every milestone with a content module
 | `docx_kit.py` | Shared styling. Changing it restyles every document at once. |
 | `build.py` | Milestone → filename mapping and section ordering. |
 | `m0.py`, `m1.py`, … | The content of one milestone each. |
+| `plan.py` | The content of the project plan. |
 
 > The `.docx` files are committed deliberately. They are a deliverable of the project, not
 > a build artefact, and should be readable straight from the repository.

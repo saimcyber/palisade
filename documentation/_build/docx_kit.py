@@ -171,9 +171,17 @@ class Doc:
 
     # -- structural --
     def h1(self, t, page_break=True):
-        if page_break:
-            self.d.add_page_break()
+        # The break belongs to the heading, not to a paragraph of its own: on a
+        # full page that extra paragraph spilled over and left a blank page. The
+        # empty paragraph a table or callout leaves behind is shrunk likewise.
+        if page_break and self.d.paragraphs:
+            last = self.d.paragraphs[-1]
+            if last._p.getnext() is self.d.element.body.sectPr and not last.text:
+                last.paragraph_format.space_before = Pt(0)
+                last.paragraph_format.space_after = Pt(0)
+                last.paragraph_format.line_spacing = Pt(1)
         p = self.d.add_heading(t, 1)
+        p.paragraph_format.page_break_before = page_break
         pb = OxmlElement("w:pBdr"); bot = OxmlElement("w:bottom")
         bot.set(qn("w:val"), "single"); bot.set(qn("w:sz"), "8")
         bot.set(qn("w:space"), "6"); bot.set(qn("w:color"), "0F626B")
@@ -257,6 +265,7 @@ class Doc:
             shade_cell(c, header_fill)
             c.text = ""
             par = c.paragraphs[0]; no_space(par, 2, 2)
+            keep_with_next(par)  # never a header row alone at a page's end
             r = par.add_run(h)
             r.bold = True; r.font.size = Pt(9.2); r.font.name = BODY_FONT
             r.font.color.rgb = WHITE
@@ -272,6 +281,9 @@ class Doc:
                 c.text = ""
                 par = c.paragraphs[0]; no_space(par, 2, 2)
                 add_rich(par, str(val), size=size)
+        # A row moves to the next page whole rather than splitting across two.
+        for row in t.rows:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         if widths:
             set_col_widths(t, widths)
         self.d.add_paragraph().paragraph_format.space_after = Pt(3)

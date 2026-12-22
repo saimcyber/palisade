@@ -303,7 +303,7 @@ def how_it_was_done(D):
     D.code(
         "$ bash scripts/setup-billing-budget.sh\n"
         "==> Resolving account\n"
-        "  ok   account 316899784254 (profile palisade)\n"
+        "  ok   account <account id> (profile palisade)\n"
         "==> Creating budget 'palisade-monthly-guard' ($5/month, alerts to ...)\n"
         "  ok   created"
     )
@@ -585,6 +585,8 @@ def limitations(D):
         ],
         widths=[1.7, 2.3, 2.6],
     )
+    D.callout("Changed since this milestone",
+              "The AWS account was closed after this milestone and the integration became an opt-in module, off by default, so no bootstrap credential is in use (ADR 0028). The documents are now rendered to PDF and checked page by page. The current list of accepted CVEs is in each image's own `.trivyignore`.", "note")
 
 
 # =============================================================================

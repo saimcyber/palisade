@@ -431,7 +431,7 @@ def limitations(D):
              "does not, since the stock image's own periodic snapshot plus the surviving emptyDir reload "
              "recent state - confirmed live in M5's chaos testing. Acceptable either way for a "
              "portfolio-scale platform; would need a PVC (and the sync-wave care ADR 0017 already paid "
-             "for vLLM's cache) to make both cases stateless"],
+             "for vLLM's cache) to make the state survive both"],
             ["The prompt guard is keyword/regex-based", "Catches the textbook injection phrasing and "
              "nothing subtler - defence in depth, one layer among several, not a claim that prompt "
              "injection is solved (ADR 0022)"],

@@ -1,0 +1,13 @@
+Close-out: time to first token, measured through the Ingress on the live GPU
+============================================================================
+
+One streaming request at a time, every prompt unique (no cache hits), on an
+otherwise idle RTX 3050. The clock runs from sending the request to the first
+chunk that carries text, so it includes the ingress, auth, rate limit, prompt
+guard and budget reservation, not only vLLM. It is a best case: under
+concurrent load a request also waits for a slot in vLLM's batch.
+
+$ python3 tests/load/ttft.py 40
+40 streaming requests, sequential, max_tokens 64
+time to first content token  p50    59 ms   p95    85 ms   max   111 ms
+whole stream                 p50  1703 ms   p95  1929 ms   max  1969 ms

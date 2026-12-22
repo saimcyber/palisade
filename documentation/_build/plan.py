@@ -8,7 +8,7 @@ from docx_kit import *   # noqa: F403
 
 # Rendered in this order. build.py uses a module's SECTIONS when present.
 SECTIONS = ["cover", "context", "how_it_works", "architecture", "stack",
-            "milestones", "risks", "verification", "cost"]
+            "milestones", "risks", "verification", "cost", "outcome"]
 
 
 
@@ -601,3 +601,36 @@ def cost(D):
     D.bullet("A self-hosted GPU has a large fixed cost paid whether or not it is busy, and a near-zero marginal cost per token. It wins at high, steady volume.")
     D.bullet("**The break-even is therefore a function of utilisation, not volume alone** - which is precisely why the GPU utilisation dashboard is a financial instrument as much as a technical one.")
     D.bullet("Then the second-order factors that often decide it regardless of the arithmetic: data residency, latency floors, provider rate limits, and vendor concentration risk.")
+
+
+def outcome(D):
+    D.h1("9. How It Turned Out")
+    D.p("All six milestones passed. The plan above is kept as it was written, so where the build "
+        "went another way, this table is the correction. Each change is explained in the milestone "
+        "document and the decision record named here.")
+    D.table(
+        ["The plan said", "What was built", "Recorded in"],
+        [
+            ["Qwen2.5-0.5B-Instruct", "**Qwen3-0.6B**, which also fits the 4 GB card", "M1"],
+            ["Model weights stored in S3", "Downloaded from Hugging Face at a pinned revision and "
+             "checked against a signed manifest. Nothing at runtime uses AWS", "ADR 0012, 0028"],
+            ["An init container verifies the model", "A separate Job. NetworkPolicy works per pod, so "
+             "an init container could not have internet access while vLLM has none", "ADR 0012"],
+            ["DCGM exporter for GPU metrics", "A small exporter built here around `nvidia-smi`. DCGM "
+             "needs NVML, which does not work under WSL2", "ADR 0023"],
+            ["Two cluster profiles, `up-lite` and `up-full`", "One. The whole stack was measured and "
+             "fits, so both names do the same thing", "ADR 0023"],
+            ["A live demo URL", "Opt-in with `make tunnel`, off by default, with a new address every "
+             "time", "ADR 0026"],
+            ["AWS identity and storage in use", "Built and verified, then made an opt-in module when "
+             "the account was closed", "ADR 0028"],
+            ["`git clone && make up` reproduces the platform", "Two commands, `make up` and "
+             "`make gitops`. A fork first runs `scripts/fork-setup.sh`, because the committed secrets "
+             "are encrypted to the author's key", "ADR 0015, 0020"],
+            ["The system prompt is held on the server", "Not built. Callers send their own messages, "
+             "and the prompt guard inspects them", "ADR 0022"],
+        ],
+        widths=[1.9, 3.5, 1.2],
+    )
+    D.p("The demo video is the one deliverable not in the repository. `make demo` performs every "
+        "step it was meant to show, and checks each one.")

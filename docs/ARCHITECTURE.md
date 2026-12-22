@@ -135,13 +135,13 @@ actual cost justifies.
 
 | Boundary | What crosses it | What enforces it |
 | --- | --- | --- |
-| Public internet → Cloudflare Tunnel | HTTPS requests to the gateway only | Cloudflare's own edge TLS; tunnel exposes `/v1/*` exclusively |
+| Public internet → Cloudflare Tunnel | HTTPS requests to the gateway only | Cloudflare's own edge TLS; tunnel exposes `/v1/*` and `/healthz`, nothing else |
 | Caller → Gateway | A bearer token (hashed immediately, never retained raw) | `app/auth.py` |
 | Gateway → vLLM | An already-policy-rewritten, already-budgeted request | `app/policy.py`, NetworkPolicy (gateway-only ingress to vLLM) |
 | vLLM → anywhere | **Nothing** - zero egress, by policy, not by convention | `deploy/policies/networkpolicy-vllm.yaml`, ADR 0014 |
 | GitHub Actions → GHCR | A signed, SBOM-attested image | Cosign keyless signing tied to the exact workflow identity |
 | GHCR → Cluster | An image Kyverno has independently re-verified | `deploy/policies/kyverno-verify-signatures.yaml` - the registry's own trust is never assumed |
-| Git repository → Live cluster | Any change, through Argo CD only | `selfHeal` reverts anything applied by hand |
+| Git repository → Live cluster | Every workload, policy and secret, through Argo CD only. Argo CD and Kyverno themselves come from Terraform, via `make gitops` | `selfHeal` reverts anything applied by hand |
 
 ## Why this shape, not another
 

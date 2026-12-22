@@ -43,7 +43,7 @@ The chart takes an optional `image.digest` for Redis and vLLM. The plain
 observability manifests carry it inline.
 
 That change surfaced a real interaction. `make gitops` pre-pulls the
-8 GiB vLLM image into the node with `ctr` (ADR 0002 explains why). An
+8 GiB vLLM image into the node with `ctr` (docs/CONVENTIONS.md explains why). An
 image pulled by tag is recorded by containerd under that tag only, and
 the CRI then cannot resolve the pod's `repo:tag@digest` reference
 against it: `crictl inspecti` returned not-found for both forms. The

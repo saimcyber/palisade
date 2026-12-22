@@ -156,7 +156,7 @@ def decisions(D):
              "to be kept in step by hand"],
             ["0012", "Model verification as a separate Job, not an init container", "NetworkPolicy can't give "
              "one container of a pod internet egress and another none"],
-            ["0013", "Kyverno `ClusterPolicy`, four narrowly scoped policies", "Stable, well-documented API; "
+            ["0013", "Kyverno `ClusterPolicy`, three narrowly scoped policies", "Stable, well-documented API; "
              "signature check scoped to images this project actually signs"],
             ["0014", "Default-deny, egress claims per workload", "vLLM gets no egress block at all - the "
              "default-deny *is* its policy"],
@@ -482,6 +482,13 @@ def limitations(D):
         widths=[2.7, 3.9],
         size=9.2,
     )
+    D.callout("Closed since this milestone",
+              "The table records where M3 ended. The M5 close-out audit closed three of these: vLLM is "
+              "pinned by digest (ADR 0031), init containers are covered by every rule, and the limits "
+              "message is corrected (ADR 0029). It narrowed two more: signature verification also "
+              "covers the GPU exporter in `monitoring`, though still no other namespace, and a failed "
+              "sync now retries without limit (ADR 0030). Gateway "
+              "readiness no longer depends on vLLM either (ADR 0027).", "note")
 
 
 # =============================================================================

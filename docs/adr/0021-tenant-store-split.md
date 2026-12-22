@@ -1,4 +1,4 @@
-﻿# 21. Tenant store split: static facts in config, mutable state in Redis
+# 21. Tenant store split: static facts in config, mutable state in Redis
 
 - **Status:** Accepted
 

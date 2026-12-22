@@ -58,12 +58,12 @@ def cover(D):
                        "alerted counters initialised at zero so their alerts can actually fire"],
             ["Edge", "Ingress narrowed from `/` to an allowlist (`/v1/*`, `/healthz`) before going "
                      "public; Cloudflare Quick Tunnel, operator-run and off by default (ADR 0026)"],
-            ["Chaos day", "Six hypotheses written before any experiment ran; five run for real against "
+            ["Chaos day", "Six hypotheses written before any experiment ran, all tested for real against "
                           "the live cluster - kill vLLM mid-stream, stall Redis, lose Redis, a validly "
                           "signed image from the wrong workflow, an old but genuinely signed image, and "
                           "VRAM exhaustion"],
             ["New docs", "`docs/THREAT-MODEL.md`, `docs/SLO.md`, `docs/RUNBOOK.md`, `docs/COST.md`, "
-                        "`docs/ARCHITECTURE.md`, `docs/POSTMORTEM-001.md`, ADRs 0024-0026"],
+                        "`docs/ARCHITECTURE.md`, `docs/POSTMORTEM-001.md`, ADRs 0024-0027"],
         ],
         widths=[1.35, 5.25],
     )
@@ -78,7 +78,7 @@ def cover(D):
              "wrong first conclusion, both corrected in the open"],
             ["**3. How it was done**", "§5, plus **§6** - a VRAM test that measured the wrong thing twice"],
             ["**4. What the limitations are**", "**§9 Limitations**"],
-            ["**5. Why this tool/approach over the alternatives**", "**§8 Tool choices**, ADRs 0024-0025"],
+            ["**5. Why this tool/approach over the alternatives**", "**§8 Tool choices**, ADRs 0024-0027"],
             ["**6. Plain language and technical, both**", "Throughout, as **IN PLAIN LANGUAGE** / "
              "**TECHNICALLY** pairs"],
         ],
@@ -121,7 +121,7 @@ def what_it_was_for(D):
              "`make down && make up && make gitops`: all six Applications Synced + Healthy, the correct "
              "gateway digest, all seven alert rules, a real end-to-end completion", "`08-clean-rebuild.txt`"],
             ["(supporting) Chaos day: break it deliberately, write down what actually happened",
-             "Six hypotheses written first; five run for real; two real bugs found, fixed and verified "
+             "Six hypotheses written first, all tested for real; two real bugs found, fixed and verified "
              "live; one hypothesis proven wrong in an informative way", "`docs/evidence/m5/`"],
         ],
         widths=[2.3, 3.2, 1.5],
@@ -217,7 +217,7 @@ def what_was_built(D):
         widths=[1.6, 2.8, 2.1],
         size=8.8,
     )
-    D.h2("4.3  The five documents")
+    D.h2("4.3  The documents")
     D.table(
         ["Document", "What it answers"],
         [
@@ -317,7 +317,7 @@ def how_it_was_done(D):
          "load-shedding that took a second look to describe honestly rather than paper over."),
         ("Chaos day run hypothesis-first, against the live cluster, nothing staged",
          "`docs/evidence/m5/chaos-hypotheses.md` written and committed before the first `kubectl delete "
-         "pod`. Each of five experiments - kill vLLM mid-stream, stall Redis, lose Redis outright, a "
+         "pod`. Each of six experiments - kill vLLM mid-stream, stall Redis, lose Redis outright, a "
          "validly signed image from the wrong GitHub Actions workflow, an old but genuinely signed image, "
          "VRAM exhaustion - got its own prediction, its own real command against the real cluster, and "
          "its own evidence file with the raw transcript, not a summary of one."),
@@ -616,7 +616,7 @@ def glossary_and_next(D):
         widths=[1.7, 4.9],
         size=9.0,
     )
-    D.h1("13. Open Items")
+    D.h2("12.1  Open items")
     D.table(
         ["Item", "Action"],
         [
@@ -883,3 +883,33 @@ def close_out_audit(D):
         "the intended behaviour: when a signature cannot be checked, the image does not run. Later "
         "retries verified and admitted both.",
         size=10)
+
+    D.h2("13.7 A last read of every document")
+    dual(D,
+         "After the final checks passed, every document was read against the code once more, as a "
+         "stranger would read it. Nothing in the running system was wrong, but several sentences "
+         "about it were, and the instructions for running your own copy would not have worked.",
+         "Doubtful claims were checked against the manifest, metric or log line behind them, and "
+         "every command added to the runbook was run as written. Milestone sections that record a past state were left "
+         "alone, with notes added where a limit has since been closed.")
+    D.table(
+        ["What was wrong", "What changed"],
+        [
+            ["The threat model said every first-party image is signature-checked at admission. "
+             "`sops-cmp` runs in `argocd`, which that policy does not cover",
+             "Stated as a gap. The image is pinned by digest and signed, but the cluster does not "
+             "check the signature"],
+            ["The runbook pointed to Redis checks that did not exist, and to a panel label the metric "
+             "does not carry",
+             "Real commands, each executed on the live cluster"],
+            ["The SLO's time-to-first-token row said 'see below' with nothing below",
+             "Measured: p50 59 ms and p95 85 ms over 40 streams, one at a time, with "
+             "`tests/load/ttft.py`"],
+            ["The fork instructions left out the Grafana secret and the tenant keys",
+             "`scripts/fork-setup.sh` does all of it, and was tested in a throwaway clone"],
+            ["Dependabot proposed Python 3.15, where three pinned packages do not build",
+             "The gates refused it, as they should. Python is now held at 3.12 and still receives "
+             "every new digest"],
+        ],
+        widths=[3.3, 3.3], size=9.0,
+    )

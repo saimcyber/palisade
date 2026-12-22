@@ -101,6 +101,21 @@ make tunnel        # a public https URL for the capped demo tenant; make tunnel-
 make dashboards    # Grafana on http://localhost:3000 - SLO, GPU, Cost & Tenancy, Security
 ```
 
+Or talk to it directly. It is the OpenAI chat API, so any OpenAI client
+works with the base URL and key changed:
+
+```bash
+curl -N http://localhost:8080/v1/chat/completions \
+  -H "Host: palisade.local" \
+  -H "Authorization: Bearer $(cat ~/.config/palisade/demo-tenant-a-key)" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "palisade-small", "stream": true,
+       "messages": [{"role": "user", "content": "What is a service mesh?"}]}'
+```
+
+The key files hold the demo tenants' raw API keys, which are never committed.
+On a fork, `scripts/fork-setup.sh` (below) creates them.
+
 **What it looks like.** All four dashboards were captured from the live
 cluster after a load test and a `make demo` run. Below, tenant-b runs out
 of budget and gets refused while tenant-a carries on, and repeated prompts
@@ -132,7 +147,7 @@ one tenant exhausting its budget while another is unaffected, Kyverno
 admitting a signed image and refusing a wrong-signer image and a `:latest`
 tag, NetworkPolicies blocking lateral movement and vLLM's egress, vLLM
 deleted mid-stream and recovering on its own, and what Prometheus recorded
-about all of it - [a full passing run](docs/evidence/m5/11-make-demo-run.txt).
+about all of it - [a full passing run](docs/evidence/m5/12-close-out-make-demo.txt).
 Its first run found three real bugs - a Kyverno bypass
 for `:latest`, a second variant of a chaos-day audit bug, and an alert
 that could never fire - see the [postmortem's addendum](docs/POSTMORTEM-001.md).
@@ -171,13 +186,25 @@ make gitops     # age key, Argo CD + Kyverno, root app; waits until all Synced
 After `make gitops`, the only way to change what runs is to push to `main`.
 `make help` lists everything.
 
-> **Reproducing this from a fork:** the gateway's Secret is encrypted to *my*
-> age key, which is never committed. On a fresh machine `make gitops` generates
-> a new key; add its public key to `.sops.yaml` and re-encrypt
-> `deploy/secrets/gateway-secret.enc.yaml` (with your own API-key hash) before
-> `palisade-secrets` can sync. Point the Argo CD Applications at your fork, and
-> re-sign images from your own CI identity, or Kyverno will — correctly — refuse
-> them.
+### Running it from a fork
+
+Argo CD syncs from *my* repository, and both Secrets (tenant keys, Grafana's
+password) are encrypted to *my* age key, which is never committed. One script
+replaces all of that with yours, before the first `make gitops`:
+
+```bash
+scripts/fork-setup.sh https://github.com/<you>/palisade.git
+git diff        # review, then commit and push to your main
+make gitops
+```
+
+It generates an age key and three tenant API keys under `~/.config/palisade`,
+re-creates both Secrets, and points the Argo CD apps and projects at your fork.
+
+The published images work as they are: they are public, and Kyverno checks them
+against the identity that signed them. To ship your own builds, also change
+`saimcyber` to your GitHub owner in `.github/workflows/`, `deploy/`, `docker/`
+and `infra/terraform/cluster/`, or Kyverno will — correctly — refuse them.
 
 ## GPU access
 
@@ -205,20 +232,19 @@ that was the entire problem — is in
 | Linux or WSL2 | Developed on WSL2 / Ubuntu 24.04 |
 | Docker | With GPU passthrough (`docker run --gpus all`) |
 | NVIDIA GPU | Developed against an RTX 3050 Laptop, 4 GB VRAM |
-| ~50 GB disk | The vLLM image alone unpacks to ~26 GB inside the node; plus node/CUDA images and weights |
+| ~50 GB disk | The node holds ~26 GB of unpacked images, nearly all of it vLLM, plus ~10 GB of compressed layers; then node/CUDA images and weights |
 | 16 GB RAM | The WSL2 VM is capped at 10 GB — see `.wslconfig` |
 
 ## Cluster profiles
 
-The whole Linux VM is capped at 10 GB of RAM, so the stack is split:
+The whole Linux VM is capped at 10 GB of RAM, so the plan assumed the stack
+would have to be split in two. Measured, it all fits, and today both targets
+do the same thing. The second name is kept for a future, heavier addition:
 
 | Target | Contents |
 | --- | --- |
 | `make up-lite` | Cluster + GPU support (the application arrives via `make gitops`) |
 | `make up-full` | Identical to `up-lite` — M4's observability stack measured small enough to always run, via GitOps (ADR 0023) |
-
-Turning off what you are not currently working on is a deliberate operational
-choice on constrained hardware, not a shortcut.
 
 ## Repository layout
 
@@ -233,7 +259,7 @@ k8s/                   standalone M0/M1 acceptance-test manifests (GPU, CUDA, ba
 docs/                  architecture, ADRs, threat model, SLO, runbook, cost, postmortems
 docs/evidence/         raw transcripts proving each milestone's claims, M3 through M5
 documentation/         a Word document per milestone — what was built and why
-tests/                 k6 load tests, Prometheus alert-rule tests, admission-policy tests
+tests/                 load tests, alert-rule tests, admission-policy tests, Argo CD project checks
 ```
 
 ## Documentation
@@ -241,7 +267,7 @@ tests/                 k6 load tests, Prometheus alert-rule tests, admission-pol
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system diagrams, sync-wave ordering, trust boundaries
 - [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) — STRIDE mapped to real controls, and what's explicitly out of scope
 - [`docs/SLO.md`](docs/SLO.md) — the SLIs/targets this platform is actually measured against
-- [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — one entry per alert that actually exists, no speculative entries
+- [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — one entry per alert that actually exists, plus one failure no alert can see
 - [`docs/COST.md`](docs/COST.md) — real cloud GPU pricing vs. real hosted-API pricing, worked out honestly
 - [`docs/POSTMORTEM-001.md`](docs/POSTMORTEM-001.md) — the real bugs chaos testing found, blameless write-up
 - [`docs/evidence/`](docs/evidence/) — raw command transcripts proving every claim above actually happened

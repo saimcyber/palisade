@@ -45,8 +45,8 @@ version (the full record is the close-out addendum in
   scanned. Now disabled.
 - **The baseline itself broke twice.** vLLM OOM'd at startup with VRAM
   free, because Windows had run out of *commit*: GPU memory from WSL2 is
-  charged to `vmmemWSL`, and the VM was full of page cache from the 29 GB
-  pull. Then Argo CD used up its retries during the crash loop and never
+  charged to `vmmemWSL`, and the VM was full of page cache from the vLLM
+  image pull. Then Argo CD used up its retries during the crash loop and never
   created the gateway. `make gitops` now releases the page cache, and the
   apps retry with capped backoff. Both are in the RUNBOOK.
 - **Shipping the fixes broke things too.** Once the AppProjects went live,
@@ -68,6 +68,12 @@ version (the full record is the close-out addendum in
   Prometheus directly. The Kyverno panel was worse: it read 0 right after
   a real refusal, because `increase()` can't see a counter that is born
   at 1. Lesson: test the thing people actually look at.
+- **Then I read every document as if I'd never seen the project.** The
+  runbook pointed at Redis checks nobody had written, the SLO said "see
+  below" with nothing below, the threat model claimed admission checks
+  `sops-cmp`'s signature when it doesn't, and the fork instructions
+  couldn't have worked. Now there's `scripts/fork-setup.sh`, tested in a
+  throwaway clone, and a real time-to-first-token number.
 - AWS became an opt-in module (ADR 0028), since the account is gone.
   `main` is protected against force-pushes, and Dependabot is on.
 
