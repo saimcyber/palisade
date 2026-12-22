@@ -65,7 +65,9 @@ version (the full record is the close-out addendum in
   README screenshots caught Grafana a second time: opening the four
   dashboards in a row got it OOMKilled at 256Mi, and the panels just said
   "No data". `make demo` had passed minutes before, because it asks
-  Prometheus directly. Lesson: test the thing people actually look at.
+  Prometheus directly. The Kyverno panel was worse: it read 0 right after
+  a real refusal, because `increase()` can't see a counter that is born
+  at 1. Lesson: test the thing people actually look at.
 - AWS became an opt-in module (ADR 0028), since the account is gone.
   `main` is protected against force-pushes, and Dependabot is on.
 

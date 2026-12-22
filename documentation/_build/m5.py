@@ -786,9 +786,17 @@ def close_out_audit(D):
              "download never set it", "Rescanned with `chmod +x`; the false claim corrected in the "
              "next commit, since rewriting history on a protected branch is not an option"],
             ["A model-verify digest bump never ran", "The Job is an Argo CD Sync hook, and hooks are "
-             "left out of the diff, so a hook-only change leaves the app Synced", "Kept deliberately "
-             "(the model bytes had not changed, and forcing a sync would restart vLLM) and documented "
-             "in the template, correcting a comment that claimed the opposite"],
+             "left out of the diff, so a hook-only change leaves the app Synced", "Kept deliberately, "
+             "since the model bytes had not changed, and documented in the template, correcting a "
+             "comment that claimed the opposite. A later bump was run with an explicit sync, which "
+             "re-verified the model and left vLLM running"],
+            ["The Kyverno denials panel read 0 after a real refusal", "The panel used `increase()`. A "
+             "rule's counter does not exist until its first denial, so it appears already at 1, and "
+             "`increase()` cannot see a step it has no earlier sample for", "The panel now charts the "
+             "running total, so the first refusal shows"],
+            ["A merged SOPS plugin digest was not running", "Argo CD's own repo-server comes from the "
+             "Terraform bootstrap, so Argo CD does not deploy it and all apps still read Synced",
+             "`make gitops` re-run, which rolled it; the runbook now says so"],
         ],
         widths=[1.7, 2.6, 2.3],
         size=8.4,
@@ -838,10 +846,11 @@ def close_out_audit(D):
          "every check was run again on the result. The attack that used to give a customer free usage "
          "is now refused, and the platform still recovers on its own when its main part is deleted.",
          "The cluster was rebuilt with `make down`, `make up`, `make gpu-check` and `make gitops`. "
-         "Every image it runs from this repository was built, scanned and signed by CI, and admitted "
-         "by Kyverno on that signature. The checks below ran against that cluster. They also turned up "
-         "the Grafana memory limit in 13.3, which was then fixed on the running cluster through Argo CD, "
-         "so that one change is verified live but came after the rebuild.")
+         "The images built from this repository are built, scanned and signed by CI, and Kyverno checks "
+         "that signature for the workloads it admits. The SOPS plugin is the exception: it starts "
+         "with Argo CD, before the policies exist, and relies on its pinned digest. The checks below "
+         "ran against that cluster. Four routine image digest bumps, the Grafana memory limit and the "
+         "denials panel in 13.3 came after the rebuild and were verified on the running cluster.")
     D.table(
         ["Check", "Result", "Evidence (docs/evidence/m5/)"],
         [
@@ -869,7 +878,8 @@ def close_out_audit(D):
         "717 ms) while staying inside the target. Each run is a single sample of a few dozen served "
         "requests on a laptop GPU shared with the desktop, so the difference is recorded here rather "
         "than explained.", size=10)
-    D.p("During the rebuild Kyverno also refused the genuine `model-verify` image once, because "
-        "fetching its signature from the registry timed out. That is the intended behaviour: when a "
-        "signature cannot be checked, the image does not run. The next retry verified and admitted it.",
+    D.p("During the rebuild Kyverno also refused genuine images three times (`model-verify` twice, "
+        "`gpu-exporter` once), because fetching their signatures from the registry timed out. That is "
+        "the intended behaviour: when a signature cannot be checked, the image does not run. Later "
+        "retries verified and admitted both.",
         size=10)

@@ -266,3 +266,14 @@ showed the burn-rate rule could not see a gateway that wasn't there.
 above). Refused at admission, the refusal message names the policy, and
 the manifest is fixed in git rather than by hand. A network policy or
 Service change that broke the scrape is reverted the same way.
+
+## A merged sops-cmp digest isn't running
+
+The SOPS plugin is a sidecar on Argo CD's own repo-server, which the
+Terraform bootstrap installs. Argo CD doesn't deploy it, so after merging a
+`Bump sops-cmp digest` PR every app still reads Synced while the old image
+keeps running. Compare
+`kubectl -n argocd get pods -l app.kubernetes.io/name=argocd-repo-server -o yaml | grep sops-cmp`
+with `infra/terraform/cluster/argocd-values.yaml`, then run `make gitops` to
+roll it. Hard-refresh `palisade-secrets` afterwards: Synced means the new
+image can decrypt.
