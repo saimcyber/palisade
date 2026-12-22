@@ -47,6 +47,20 @@ kubectl -n kyverno wait --for=condition=Available deploy --all --timeout=300s >/
 kubectl -n argocd wait --for=condition=Available deploy --all --timeout=300s >/dev/null
 ok "both controllers up"
 
+# WSL2 only. GPU memory a pod allocates through /dev/dxg is charged to the
+# Windows-side vmmemWSL process, on top of the VM's own memory - and a
+# multi-GB pull leaves that memory full of page cache Windows can't use.
+# With the Windows commit limit reached, vLLM fails with
+# torch.OutOfMemoryError while it still reports over 1 GiB of VRAM free
+# (found in the close-out audit's baseline run; docs/RUNBOOK.md "PalisadeRestartLoop").
+# Dropping the cache lets the VM return those pages. The k3d node container
+# is privileged and shares the WSL kernel, so no sudo is needed. Harmless:
+# the cache refills on demand.
+is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
+reclaim() {
+  docker exec "$NODE" sh -c 'sync && echo 1 > /proc/sys/vm/drop_caches && echo 1 > /proc/sys/vm/compact_memory' 2>/dev/null
+}
+
 step "4/6  Pre-pulling the vLLM image into the node"
 if [ "$PREPULL" = "1" ]; then
   # By digest when values.yaml pins one. containerd's CRI only resolves the
@@ -62,24 +76,27 @@ if [ "$PREPULL" = "1" ]; then
     ok "$img already present"
   else
     note "pulling $img (large - streamed layer by layer)"
+    # Once afterwards is not enough on a 16 GB host: the pull itself fills
+    # the cache faster than Windows can absorb it, and the host ran out of
+    # commit mid-pull in the close-out audit's rebuild. So reclaim
+    # continuously while it streams.
+    reclaimer=""
+    if is_wsl; then
+      ( while sleep 10; do reclaim || true; done ) &
+      reclaimer=$!
+      trap '[ -n "$reclaimer" ] && kill "$reclaimer" 2>/dev/null' EXIT
+    fi
     docker exec "$NODE" ctr -n k8s.io images pull --platform linux/amd64 "$img" >/dev/null
+    if [ -n "$reclaimer" ]; then kill "$reclaimer" 2>/dev/null || true; reclaimer=""; fi
     ok "pulled"
   fi
 else
   note "skipped (PREPULL=0) - the kubelet will pull it on first schedule"
 fi
 
-# WSL2 only. GPU memory a pod allocates through /dev/dxg is charged to the
-# Windows-side vmmemWSL process, on top of the VM's own memory - and a
-# multi-GB pull leaves that memory full of page cache Windows can't use.
-# With the Windows commit limit reached, vLLM fails with
-# torch.OutOfMemoryError while it still reports over 1 GiB of VRAM free
-# (found in the close-out audit's baseline run; docs/RUNBOOK.md "PalisadeRestartLoop").
-# Dropping the cache lets the VM return those pages before vLLM starts. The
-# k3d node container is privileged and shares the WSL kernel, so no sudo is
-# needed. Harmless: the cache refills on demand.
-if grep -qi microsoft /proc/version 2>/dev/null; then
-  if docker exec "$NODE" sh -c 'sync && echo 1 > /proc/sys/vm/drop_caches && echo 1 > /proc/sys/vm/compact_memory' 2>/dev/null; then
+# And once more before vLLM starts (see the note above step 4).
+if is_wsl; then
+  if reclaim; then
     ok "page cache released back to Windows (WSL2 - GPU memory is charged to the host)"
   else
     note "could not drop the page cache - if vLLM OOMs at start, see docs/RUNBOOK.md"

@@ -195,7 +195,9 @@ before.
    VM holds.
 2. Give the page cache back (it refills on demand):
    `docker exec k3d-palisade-server-0 sh -c 'sync; echo 1 > /proc/sys/vm/drop_caches; echo 1 > /proc/sys/vm/compact_memory'`.
-   `make gitops` now does this itself after the image pre-pull.
+   `make gitops` does this itself, repeatedly during the image pre-pull and
+   once more before vLLM starts. Doing it only afterwards was not enough:
+   the pull alone took a 16 GB host down to about 1 GB of headroom.
 3. `kubectl delete pod -n palisade -l app.kubernetes.io/name=vllm` to
    skip the CrashLoopBackOff wait, then watch it reach `1/1`.
 4. If the gateway still doesn't appear, check that the `palisade` app
