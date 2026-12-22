@@ -51,6 +51,10 @@ spec:
             # like a real deployment's.
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
+            # Go's GC can't see the container's limit. Without this the heap grew
+            # to 443Mi of 512Mi under repeated dashboard loads.
+            - name: GOMEMLIMIT
+              value: 320MiB
             # No plugin code that isn't in the pinned image. Grafana 13's
             # background installer "updates" its bundled plugins from
             # grafana.com at every start. Here it unregistered the bundled
