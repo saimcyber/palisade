@@ -131,14 +131,14 @@ def security(D):
         "These are the attacks that matter most here.")
     D.table(["Attack", "What stops it", "Proof"], [
         ["A malicious image is pushed to the registry", "Signature check at admission, bound to one "
-         "workflow on `main`", "`evidence/m3/03`, `evidence/m5/05`"],
+         "workflow on `main`", "`docs/evidence/m3/03`, `docs/evidence/m5/05`"],
         ["The model files are swapped", "Signed hash list, checked by a separate job; the model server "
          "does not start on a mismatch", "ADR 0012"],
         ["A taken-over model server sends data out", "Network policy: vLLM has no outbound access at all",
-         "`evidence/m3/04`"],
+         "`docs/evidence/m3/04`"],
         ["A container is taken over", "Non-root, read-only file system, no Linux capabilities, enforced by "
-         "Kyverno and by Pod Security `restricted`", "`evidence/m5/12-close-out-pod-security`"],
-        ["One tenant tries to use everything", "Rate limit, token budget and load shedding", "`evidence/m4/01`, `evidence/m4/08`"],
+         "Kyverno and by Pod Security `restricted`", "`docs/evidence/m5/12-close-out-pod-security`"],
+        ["One tenant tries to use everything", "Rate limit, token budget and load shedding", "`docs/evidence/m4/01`, `docs/evidence/m4/08`"],
         ["Secrets are read from the public repository", "Values are encrypted with SOPS and age; the private "
          "key is never committed", "ADR 0015"],
         ["A bad commit deploys somewhere it should not", "Argo CD projects limit the repository, the "
