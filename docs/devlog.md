@@ -64,7 +64,7 @@ version (the full record is the close-out addendum in
   killed part-way. The release now runs throughout the pull. Then the
   README screenshots caught Grafana a second time: opening the four
   dashboards in a row got it OOMKilled at 256Mi, and the panels just said
-  "No data". `make demo` had passed minutes before, because it asks
+  "No data". `make demo` had just passed, because it asks
   Prometheus directly. The Kyverno panel was worse: it read 0 right after
   a real refusal, because `increase()` can't see a counter that is born
   at 1. Lesson: test the thing people actually look at.

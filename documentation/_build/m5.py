@@ -907,6 +907,9 @@ def close_out_audit(D):
              "`tests/load/ttft.py`"],
             ["The fork instructions left out the Grafana secret and the tenant keys",
              "`scripts/fork-setup.sh` does all of it, and was tested in a throwaway clone"],
+            ["M1 and M2 pointed readers to the wrong section for deviations, and the plan said each "
+             "exclusion had its own ADR", "Pointers corrected; the plan now says the reasons are recorded in "
+             "its own table"],
             ["Dependabot proposed Python 3.15, where three pinned packages do not build",
              "The gates refused it, as they should. Python is now held at 3.12 and still receives "
              "every new digest"],

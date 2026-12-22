@@ -534,7 +534,7 @@ def explain(D):
          "Kyverno only judges pods at admission. A pod admitted before the policy existed is never "
          "re-judged until it restarts. Ordering removes that window instead of detecting it later."),
         ("What would you change starting over?",
-         "Render the chart and `kubectl diff` it against a live cluster from day one, and pin numeric "
+         "Render the chart and `kubectl diff` it against a live cluster from the start, and pin numeric "
          "UIDs in every Dockerfile from the first build."),
     ])
 

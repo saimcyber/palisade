@@ -342,7 +342,7 @@ def stack(D):
     )
 
     D.h2("4.1  Deliberately excluded")
-    D.p("Each exclusion is an ADR in the repository. **Knowing what not to build is a senior "
+    D.p("The reason for each exclusion is recorded here. **Knowing what not to build is a senior "
         "signal**, and these are exactly the items a reviewer will otherwise ask about.")
     D.table(
         ["Excluded", "Reason"],

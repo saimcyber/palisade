@@ -39,8 +39,8 @@ No calendar timestamps are recorded here, consistent with this
 project's standing no-time-references rule - the sequence, not the
 clock, is what matters.
 
-1. M5's chaos-day plan was written, with hypotheses for five
-   experiments recorded before any were run
+1. M5's chaos-day plan was written, with six hypotheses across five
+   experiments (the fourth has two parts) recorded before any were run
    (`docs/evidence/m5/chaos-hypotheses.md`).
 2. Experiment 1: a streaming request was started, then the vLLM pod
    was deleted mid-generation. The client's stream truncated silently

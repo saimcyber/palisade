@@ -30,9 +30,10 @@ metadata:
   annotations:
     policies.kyverno.io/title: Verify Palisade image signatures
     policies.kyverno.io/description: >-
-      Every ghcr.io/saimcyber/* image must carry a valid keyless cosign
-      signature from this repository's own GitHub Actions identity
-      (ADR 0008) before the cluster will run it.
+      The gateway and model-verify images (palisade) and the gpu-exporter
+      image (monitoring) must carry a valid keyless cosign signature from
+      this repository's own GitHub Actions identity (ADR 0008) before the
+      cluster will run them. sops-cmp runs in argocd and is not covered.
 spec:
   webhookConfiguration:
     timeoutSeconds: 30

@@ -57,7 +57,7 @@ def cover(D):
             ["**1. Everything that was done**",
              "§4 What was built and **§5 How it was done** - the complete task-by-task walkthrough"],
             ["**2. What was done differently**, and why",
-             "**§8 Deviations** - every place a real run disagreed with the plan or with what I assumed"],
+             "**§7 Deviations** - every place a real run disagreed with the plan or with what I assumed"],
             ["**3. How it was done**",
              "§5, plus **§6** - a deep dive into six real, reproducible failures found by actually "
              "running the pipeline, not by reviewing it"],
@@ -102,7 +102,7 @@ def what_it_was_for(D):
         [
             ["1-3", "Fresh AWS identity, prove the push works, stand up a billing guard",
              "Can I even get a working, scoped AWS credential - and is the CI blocker my own status notes named "
-             "actually real?", "**One assumption was wrong** - see §8"],
+             "actually real?", "**One assumption was wrong** - see §7"],
             ["4", "OIDC trust policy on the smallest possible surface",
              "Will GitHub's identity token actually satisfy the trust policy I write?",
              "**No, not on the first attempt** - the milestone's real content, §6"],
@@ -118,7 +118,7 @@ def what_it_was_for(D):
     D.callout("The principle carried over from M0 and M1",
               "**Sequence work by risk, cheapest test of the biggest unknown first.** The OIDC trust "
               "policy was proven on a throwaway probe before a single S3 bucket depended on it. That is "
-              "exactly why the first real failure (§6.1) cost a `terraform apply` and a few minutes, not "
+              "exactly why the first real failure (§6.1) cost one more `terraform apply`, not "
               "a half-built pipeline with a silently broken trust boundary underneath it.", "note")
 
 
@@ -141,7 +141,7 @@ def starting_point(D):
              "scope as the blocker before workflow YAML could be pushed",
              "Turned out not to apply at all: `gh` isn't installed in this environment, and the actual "
              "push credential already had everything it needed. A stale assumption, caught by testing "
-             "it instead of trusting the note - §5.2, §8."],
+             "it instead of trusting the note - §5.1, §7."],
             ["Terraform scaffolding", "`.github/workflows/`, `infra/terraform/aws/`, and pinned tool "
              "versions in `scripts/install-tools.sh` all already existed, empty or stale",
              "M2 built on top of this rather than recreating it - except the Terraform version pin, which "
@@ -487,7 +487,7 @@ def deviations(D):
              "probe workflow before trusting the note - §5.1."],
             ["4", "OIDC trust policy written as `repo:owner/repo:...`", "**Rewritten to GitHub's "
              "immutable `repo:owner@id/repo@id:...` format**", "This repository defaults to it "
-             "(a newly-created repository defaults to it) - discovered via a real denied assume-role - "
+             "(as newly created repositories do) - discovered via a real denied assume-role - "
              "§6.1."],
             ["5", "IAM policies enumerated the specific S3 Get actions expected to be needed",
              "**Broadened to `s3:Get*`/`s3:List*`, plus explicit state-bucket access**", "The AWS "

@@ -129,7 +129,7 @@ def what_it_was_for(D):
     dual(D,
          "Before building anything clever, prove the hardest physical thing works: that a **graphics card "
          "in a laptop** can actually be used by a program that Kubernetes starts. If that fails, the whole "
-         "project design has to change - so it is tested first, on day one, before a single line of "
+         "project design has to change - so it is tested first, before a single line of "
          "application code exists.",
          "Verify the full device path `Windows driver -> WSL2 -> Docker -> k3d node container -> containerd "
          "-> pod`, then codify it in `scripts/cluster-up.sh` so `make up` reproduces it deterministically.")
@@ -141,8 +141,8 @@ def what_it_was_for(D):
         "It is therefore the only task that could force the architecture to change.")
     D.callout("The principle worth naming",
               "**Sequence work by risk, not by convenience.** The most uncertain dependency goes first, with "
-              "a time limit and a pre-agreed fallback. Doing the easy parts first feels productive and hides "
-              "the thing that can kill the project until you have spent two weeks on it.", "note")
+              "a pre-agreed fallback. Doing the easy parts first feels productive and hides "
+              "the thing that can kill the project until most of the work is already done.", "note")
 
     D.h2("1.3  The tasks, and how they turned out")
     D.table(
@@ -195,7 +195,7 @@ def starting_point(D):
               "Docker's existing data disk contained **11 running containers belonging to an unrelated, "
               "active project** (a Supabase stack). The tempting move - wipe Docker and start clean - would "
               "have destroyed someone's working database. Nothing was deleted without asking, and even then "
-              "only genuinely dead artefacts (5-month-old minikube images, build cache) were removed. "
+              "only genuinely dead artefacts (long-unused minikube images, build cache) were removed. "
               "**Read the inventory before you clean.**", "warn")
 
 
@@ -542,7 +542,7 @@ Using WSL driver store path: /usr/lib/wsl/drivers/nvlti.inf_amd64_...""", size=8
     D.callout("Lesson 3",
               "**Warnings are not decoration.** A tool that warns and continues will hand you a "
               "plausible-looking artefact with a hole in it. This one line was the difference between a "
-              "working cluster and a day of confusion.", "danger")
+              "working cluster and a dead end.", "danger")
 
     D.h2("6.6  The result")
     D.code("""+-----------------------------------------------------------------------------+

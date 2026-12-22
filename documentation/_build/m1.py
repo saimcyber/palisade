@@ -52,7 +52,7 @@ def cover(D):
             ["**1. Everything that was done**",
              "§4 What was built and **§5 How it was done** - the complete task-by-task walkthrough"],
             ["**2. What was done differently**, and why",
-             "**§8 Deviations** - the model, and every parameter that changed from the plan under test"],
+             "**§7 Deviations** - the model, and every parameter that changed from the plan under test"],
             ["**3. How it was done**",
              "§5, plus §6 - a single deep dive into three real, reproducible bugs found running vLLM "
              "in-cluster"],
@@ -126,7 +126,7 @@ def starting_point(D):
             ["`services/gateway/`", "Empty except `.gitkeep`",
              "A full FastAPI application had to be built from nothing, not extended."],
             ["Disk (E:)", "**61-78 GB free**, fluctuating across the milestone",
-             "vLLM's image is ~9 GB compressed / ~29 GB unpacked. Two copies (host Docker + in-cluster) was "
+             "vLLM's image is ~9 GB compressed and roughly three times that unpacked. Two copies (host Docker + in-cluster) was "
              "always going to be tight, and it was - see §6.1 and §9."],
             ["RAM (WSL2 cap)", "10 GB, per `.wslconfig`",
              "Directly caused a background-task memory kill during Task 3's image-import attempt - the "
@@ -294,8 +294,8 @@ def how_it_was_done(D):
             ["1", "`ValueError: Free memory ... less than desired GPU memory utilization` at "
              "`--gpu-memory-utilization 0.85`", "Lowered to 0.7 - WSL2/the desktop already holds back part "
              "of the 4 GB card"],
-            ["2", "`RuntimeError: UVA is not available`", "Added `VLLM_WSL2_ENABLE_PIN_MEMORY=1` - see the "
-             "explanation in §6.2's sibling finding below"],
+            ["2", "`RuntimeError: UVA is not available`", "Added `VLLM_WSL2_ENABLE_PIN_MEMORY=1` - "
+             "vLLM turns pinned memory off by default under WSL2, and this version's engine needs it"],
             ["3", "Started cleanly", "`/health` 200, `/v1/models` listed `palisade-small`, VRAM settled at "
              "~3.4 GiB, and a streaming completion produced a `<think>` block by default"],
         ],
