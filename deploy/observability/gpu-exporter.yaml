@@ -50,7 +50,7 @@ spec:
           # Built, scanned, signed and pushed by its own workflow -
           # .github/workflows/gpu-exporter-image.yml - bumped
           # automatically by its bump-digest job.
-          image: ghcr.io/saimcyber/palisade-gpu-exporter@sha256:dec8dbab9706eecd28c903bdbf72f18dfb96706c6ea79aa79cbfdefcd6046bfb # GPU_EXPORTER_DIGEST
+          image: ghcr.io/saimcyber/palisade-gpu-exporter@sha256:1b3ca0b6c7bc727bc22ecbeed37eb3c18985d859f7ea38494b5631e7d9ea97e1 # GPU_EXPORTER_DIGEST
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
