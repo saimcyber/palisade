@@ -95,9 +95,10 @@ audited `400 invalid_request` ([ADR 0032](docs/adr/0032-request-validation-and-s
 
 ## See it run
 
-[![Watch the demo: the model server is deleted halfway through an answer](docs/demo/poster.jpg)](docs/demo/palisade-demo.mp4)
+[![Watch the demo: the model server is deleted halfway through an answer](docs/demo/poster.jpg)](https://github.com/saimcyber/palisade/raw/main/docs/demo/palisade-demo.mp4)
 
-A narrated walkthrough (synthetic voice, captions on screen): the model
+The link downloads a 4 MB MP4, because GitHub does not play videos stored in
+a repository. It is a narrated walkthrough (synthetic voice, captions on screen): the model
 server is deleted mid-answer, a tenant runs out of budget, a validly signed
 image from the wrong workflow is refused, and the platform recovers by
 itself. It is typeset from the output and timings of
