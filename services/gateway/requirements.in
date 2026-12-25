@@ -2,10 +2,10 @@
 #   pip-compile --generate-hashes --allow-unsafe -o requirements.txt requirements.in
 # --require-hashes then makes `pip install` refuse anything not listed here
 # with a matching hash - see the Dockerfile.
-fastapi==0.141.1
-uvicorn[standard]==0.52.4
-httpx==0.28.1
-pydantic==2.13.5
-pydantic-settings==2.15.0
-prometheus-client==0.26.0
-redis==8.1.0
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+httpx==0.29.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+prometheus-client==0.27.0
+redis==8.2.1
